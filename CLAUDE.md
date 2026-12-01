@@ -1588,6 +1588,15 @@ python ingest_stats.py --seasons 2020 2021 2022 2023 2024 2025
       `components/compare/CompareTable.jsx`). The receivers' Depth of target card was removed from the page, and
       the kit's D27 to D29 (`tools/tweetkit/src/trio.js`) are the three profile cards for one to three players.
       Frontend and kit only
+- [x] Swarm (November 2026), from a mockup of three layouts
+      (https://claude.ai/artifact/RRUZTFjqdRYYbGq5TyT6aT, Nate's picks). Explore's second page, at
+      `/explore/swarm`: every player at a position on one stat as a vertical bee swarm, the
+      height his number and the background the percentile of it, dots in team colours, up to ten
+      named with a headshot (the top five fantasy scorers by default), or everyone as a headshot.
+      Pre-built swarms per position are Nate's, in `constants/swarms.js`. **The corner watermarks
+      are drawn into the chart and cannot be turned off**, on the page or in an export. The tweet
+      kit's F9 is the same chart with any stat at any position and no cap on names. Frontend and
+      kit only
 - [x] Deployed: Vercel (frontend) + Render (backend) + Supabase (database)
   - Frontend: https://secondlevel.app, served from `www.secondlevel.app` (the bare domain
     and the old https://gridiron-livid.vercel.app redirect there). The browser's origin is
@@ -2329,6 +2338,10 @@ python ingest_stats.py --seasons 2020 2021 2022 2023 2024 2025
   `chartRoot` in `components/explore/TargetField.jsx`): the `svg.chart` class's CSS width
   would override a nested SVG's placement. The URL and handle printed on every image
   are `constants/brand.js`
+- ⚠️ **`utils/swarm.js` and `constants/swarms.js` must stay import-free.** The tweet kit's
+  `build.py` inlines both, so the deck's swarm card and the Swarm page lay out from one file.
+  And the swarm's watermarks stay where `placeWatermarks` puts them: each is pulled in from its
+  corner far enough that cropping it out would cut off the best or worst player, which is the point
 - ⚠️ **`useLeague()` returns the spec string, not a league.** Anything that reads
   `teams` or `lineup` needs `parseLeague(spec)` first; the Query Builder's first build
   passed the string to the finish chips (which then read the league) and blanked the page

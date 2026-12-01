@@ -25,8 +25,8 @@ export function ClipDef({ id }) {
   );
 }
 
-/** A headshot centred on the enclosing group's origin. */
-export function SvgHeadshot({ url, name, r, ring, ringWidth = 2, clipId }) {
+/** A headshot centred on the enclosing group's origin. `ringDash` dashes the ring. */
+export function SvgHeadshot({ url, name, r, ring, ringWidth = 2, ringDash, clipId }) {
   // Keyed on the url, so a failed photo does not stick when the same node shows someone else.
   const [failedUrl, setFailedUrl] = useState(null);
   const photo = url && failedUrl !== url;
@@ -54,7 +54,7 @@ export function SvgHeadshot({ url, name, r, ring, ringWidth = 2, clipId }) {
           preserveAspectRatio="xMidYMin slice"
         />
       )}
-      <circle className="ring" r={r + ringWidth / 2} fill="none" stroke={ring ?? "var(--border-strong)"} strokeWidth={ringWidth} />
+      <circle className="ring" r={r + ringWidth / 2} fill="none" stroke={ring ?? "var(--border-strong)"} strokeWidth={ringWidth} strokeDasharray={ringDash} />
     </g>
   );
 }

@@ -819,6 +819,52 @@ for game in recaps:
             game["throws"][qb] = [[t["air_yards"], t["location"], int(bool(t["complete"])), int(bool(t["touchdown"])),
                                    int(bool(t["interception"])), t["yards"]] for t in rows]
 
+# -------------------------------------------------------------- the player swarm
+# F9: every stat for everyone at a position, per window, as one column per stat (its own
+# file, swarm.js: it is a fifth of the page). The percentile is the API's. Where the site
+# withholds one (a receiver's rushing yards), it is worked out here among everyone with the
+# stat, the same way the API does it, so that no stat is missing from the card.
+def mid_rank(values, value, higher):
+    at_most, below = bisect_right(values, value), bisect_left(values, value)
+    share = (below + at_most) / 2 / len(values)
+    return round(100 * (share if higher else 1 - share))
+
+
+swarm_raw = load("swarm")
+swarm_windows = {}
+for key, by_position in swarm_raw["windows"].items():
+    swarm_windows[key] = {}
+    for position, rows in by_position.items():
+        values, ranks = {}, {}
+        for m in swarm_raw["metrics"]:
+            column = [row.get(m["id"]) for row in rows]
+            held = sorted(v for v in column if v is not None)
+            # A stat five players have is a swarm; one nobody at the position has is not.
+            if len(held) < 5 or sum(1 for v in held if v) < 5 or held[0] == held[-1]:
+                continue
+            column_ranks = [(row.get("percentiles") or {}).get(m["id"]) for row in rows]
+            if not any(p is not None for p in column_ranks):
+                column_ranks = [None if v is None else mid_rank(held, v, m["higher_is_better"] is not False) for v in column]
+            values[m["id"]] = [r(v, 4) if isinstance(v, float) else v for v in column]
+            ranks[m["id"]] = column_ranks
+        at = {mid: i for i, mid in enumerate(values)}
+        minimum = next((row["minimum"] for row in rows if row.get("minimum")), None)
+        swarm_windows[key][position] = {
+            "rule": f"{minimum['per_team_game']} {minimum['measure']} per team game" if minimum else "",
+            # id, name, team, games, qualified, which columns are as if qualified
+            "rows": [[row["player_id"], row["name"], row["team_abbreviation"], row["games_played"],
+                      int(bool((row.get("minimum") or {}).get("met"))),
+                      [at[mid] for mid in (row.get("as_if") or []) if mid in at]] for row in rows],
+            "v": values, "p": ranks,
+        }
+swarm_data = {
+    "stats": [[m["id"], m["label"], m["format"], int(m["higher_is_better"] is not False), m["category"]]
+              for m in swarm_raw["metrics"]],
+    "windows": swarm_windows,
+}
+with open(os.path.join(HERE, "swarm.json"), "w") as handle:
+    json.dump(swarm_data, handle, separators=(",", ":"))
+
 # Week's best, risers and RB faces not in the card pool still need a headshot.
 needed = set()
 for rows in week_rows.values():
@@ -846,6 +892,7 @@ for k in range(len(LINE)):
     totals = sorted(weekly_lines, key=lambda pid: -sum(w[k] for w in weekly_lines[pid]["w"].values()))
     needed |= set(totals[:24])
 needed |= {pid for rows in scatter_windows["last1"].values() for pid in [row["player_id"] for row in rows[:40]]}
+needed |= {row[0] for by_position in swarm_windows.values() for entry in by_position.values() for row in entry["rows"]}
 missing = sorted(pid for pid in needed if pid not in headshots)
 for start in range(0, len(missing), 50):
     chunk = missing[start:start + 50]

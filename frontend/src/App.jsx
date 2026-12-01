@@ -38,13 +38,14 @@ const SCHEDULE_VIEWS = {
   "schedule-sos": SosView,
 };
 
-// Explore (September 2026): five tools, each its own page, loaded on first visit. They
+// Explore (September 2026): each tool is its own page, loaded on first visit. They
 // are most of a megabyte of charts between them, and a visitor who never opens one
 // should not download them with the home page.
 const page = (load, name) => lazy(() => load().then((module) => ({ default: module[name] })));
 const CompareView = page(() => import("./pages/CompareView"), "CompareView");
 const EXPLORE_VIEWS = {
   "explore-scatter": page(() => import("./pages/ScatterView"), "ScatterView"),
+  "explore-swarm": page(() => import("./pages/SwarmView"), "SwarmView"),
   "explore-network": page(() => import("./pages/PassingNetworkView"), "PassingNetworkView"),
   "explore-targets": page(() => import("./pages/TargetAnalysisView"), "TargetAnalysisView"),
   "explore-query": page(() => import("./pages/QueryBuilderView"), "QueryBuilderView"),
@@ -135,8 +136,8 @@ export function App() {
           );
         })}
 
-        {/* Explore: the scatter, passing networks, player comparison, target analysis
-            and the Query Builder. */}
+        {/* Explore: the scatter, player swarms, passing networks, target analysis and the
+            Query Builder. */}
         <Route path="explore" element={<Navigate to="/explore/scatter" replace />} />
         {EXPLORE_ITEMS.map((item) => {
           const View = EXPLORE_VIEWS[item.id];

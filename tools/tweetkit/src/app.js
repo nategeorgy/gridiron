@@ -207,6 +207,17 @@ const GROUPS = {
         tfControl(),
         { key: "top", type: "select", label: "Pass catchers", options: [["3", "Top 3"], ["4", "Top 4"], ["5", "Top 5"], ["6", "Top 6"], ["7", "Top 7"]], defaults: () => "6" },
       ] },
+    { id: "F9", name: "Player swarm", fn: cardSwarm, wide: (o) => o.size === "wide", isNew: true, note: "The Explore tab's Swarm for any stat at any position: everyone as a dot at the height of his number on the percentile gradient. Name as many players as you like: click a dot, or pick who it starts with.",
+      controls: [
+        { key: "pos", type: "select", label: "Position", options: FINISH_OPTIONS, defaults: () => "WR", resets: ["hl"] },
+        { key: "stat", type: "select", label: "Stat", options: (_, o) => swarmOptions(o), defaults: () => "fantasy_ppg" },
+        tfControl(),
+        { key: "who", type: "select", label: "Players", options: [["qualified", "Qualified only"], ["all", "Everyone"]], defaults: () => "qualified" },
+        { key: "marks", type: "select", label: "Marks", options: [["dots", "Dots"], ["heads", "Headshots"]], defaults: () => "dots" },
+        { key: "size", type: "select", label: "Size", options: [["tall", "Portrait"], ["wide", "Wide"]], defaults: () => "tall" },
+        { key: "start", type: "select", label: "Start with", options: SWARM_STARTS, defaults: () => "points5", resets: ["hl"] },
+        { key: "hl", type: "highlight", label: "Highlighted", pool: (_, o) => swarmPoints(o), defaults: (_, o) => defaultSwarmFaces(o) },
+      ] },
   ],
 };
 const NOTES = {
@@ -250,8 +261,12 @@ function setOpt(card, arg, key, value) {
 function controlsHtml(card, arg, opts) {
   return (card.controls || []).map((c) => {
     if (c.type === "select") {
-      const options = typeof c.options === "function" ? c.options(arg) : c.options;
-      return `<label class="ctrl"><span>${c.label}</span><select data-key="${c.key}">${options.map(([v, label]) => `<option value="${v}"${opts[c.key] === v ? " selected" : ""}>${label}</option>`).join("")}</select></label>`;
+      const options = typeof c.options === "function" ? c.options(arg, opts) : c.options;
+      const item = ([v, label]) => `<option value="${v}"${opts[c.key] === v ? " selected" : ""}>${label}</option>`;
+      // A third entry on an option is the heading it sits under (the swarm's stats).
+      const heads = [...new Set(options.map((o) => o[2]))];
+      const body = heads.length > 1 || heads[0] ? heads.map((head) => `<optgroup label="${esc(head)}">${options.filter((o) => o[2] === head).map(item).join("")}</optgroup>`).join("") : options.map(item).join("");
+      return `<label class="ctrl"><span>${c.label}</span><select data-key="${c.key}">${body}</select></label>`;
     }
     if (c.type === "player") {
       return `<label class="ctrl"><span>${c.label}</span><select data-key="${c.key}">${c.pool(arg, opts).map((p) => `<option value="${p.id}"${opts[c.key] === p.id ? " selected" : ""}>${esc(p.name)}${p.team ? ` (${p.team})` : ""}</option>`).join("")}</select></label>`;
@@ -280,7 +295,8 @@ function figure(card, arg) {
   const svg = drawCard(card, arg);
   const [w, h] = (svg.match(/viewBox="0 0 (\d+) (\d+)"/) || []).slice(1);
   const ctrls = card.controls ? `<div class="controls-row">${controlsHtml(card, arg, optsFor(card, arg))}</div>` : "";
-  return `<figure class="${card.wide ? "wide" : ""}" data-card="${card.id}"><div class="shot">${svg}</div>${ctrls}
+  const wide = typeof card.wide === "function" ? card.wide(optsFor(card, arg)) : card.wide;
+  return `<figure class="${wide ? "wide" : ""}" data-card="${card.id}"><div class="shot">${svg}</div>${ctrls}
     <figcaption><b>${card.id} · ${card.name}</b><span class="size">${w} × ${h}</span>${card.pick ? '<span class="badge">Pick</span>' : ""}${card.isNew ? '<span class="badge new">New</span>' : ""}${card.nfl ? '<span class="badge nfl">No fantasy</span>' : ""}
     <span class="actions"><button type="button" class="act" data-save>Save PNG</button><button type="button" class="act" data-copy>Copy image</button></span>
     <span class="note">${card.note}</span></figcaption></figure>`;

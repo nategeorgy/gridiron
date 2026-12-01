@@ -97,6 +97,13 @@ export const EXPLORE_ITEMS = [
     title: "Scatter",
   },
   {
+    id: "explore-swarm",
+    label: "Swarm",
+    path: "/explore/swarm",
+    menuDesc: "Visualize how players rank on a single stat",
+    title: "Swarm",
+  },
+  {
     id: "explore-network",
     label: "Passing Network",
     path: "/explore/network",
