@@ -22,6 +22,7 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { MARK_ASPECT, MARK_PATHS } from "../components/Brand";
 import { DATA_CREDIT, SITE_HANDLE, SITE_URL } from "../constants/brand";
+import { sizedHeadshot } from "./headshot";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const SCALE = 2;
@@ -69,6 +70,12 @@ function inlinePaint(source, target) {
       value = solidColor(value);
     }
     target.style.setProperty(property, value);
+  }
+  // A gradient's stops are paint too (the swarm's background). Only on a stop: every
+  // element computes a stop-color, and copying it everywhere would bloat the clone.
+  if (source.tagName === "stop") {
+    target.style.setProperty("stop-color", solidColor(computed.getPropertyValue("stop-color")));
+    target.style.setProperty("stop-opacity", computed.getPropertyValue("stop-opacity"));
   }
   if (source.tagName === "text" || source.tagName === "tspan") {
     const mono = /mono/i.test(computed.getPropertyValue("font-family"));
@@ -159,11 +166,6 @@ async function shrunkDataUri(blob) {
   return canvas.toDataURL("image/webp", 0.92);
 }
 
-// The NFL CDN resizes on request: every headshot URL carries `f_auto,q_auto`, and adding
-// a width there returns a ~12 kB WebP in place of the original's 0.3 to 4 MB. Headshots
-// are about 1.4:1, so asking for 1.5x the side keeps the short side above it.
-const NFL_HEADSHOT = /^(https:\/\/static\.www\.nfl\.com\/image\/(?:upload|private)\/f_auto,q_auto)\//;
-
 function fetchBlob(url) {
   return fetch(url, { mode: "cors" })
     .then((response) => (response.ok ? response.blob() : Promise.reject(new Error(response.statusText))));
@@ -172,7 +174,7 @@ function fetchBlob(url) {
 /** A remote image as a small data URI, cached; null when it cannot be fetched. */
 function toDataUri(url) {
   if (!dataUris.has(url)) {
-    const small = url.replace(NFL_HEADSHOT, `$1,w_${MAX_IMAGE_SIDE * 1.5}/`);
+    const small = sizedHeadshot(url, MAX_IMAGE_SIDE * 1.5);
     dataUris.set(
       url,
       fetchBlob(small)
@@ -232,7 +234,10 @@ function drawMark(context, x, y, height, palette, alpha = 1) {
  *
  * @param {() => JSX.Element} render  returns the chart to export (an element whose
  *   outermost node is, or contains, one <svg> with a viewBox). Rendered with no
- *   providers, so it must not need the router or React Query.
+ *   providers, so it must not need the router or React Query. Called with
+ *   `{ size, room }`: `room` is the { width, height } a fixed-size frame has for the
+ *   chart, or null for "fit", for a chart that can draw itself to a shape (the swarm)
+ *   rather than be scaled into it. Most ignore it.
  * @param {"fit"|"wide"|"square"} size  "fit" sizes the frame to the chart, enlarging it
  *   at most `fitScale` times so a narrow chart keeps readable type
  * @param {"dark"|"light"} theme
@@ -246,17 +251,19 @@ export async function composeImage({ render, title, subtitle, size = "fit", them
   // Always yields before rendering, so the offscreen flushSync never runs inside a React
   // lifecycle (a caller in an effect would otherwise trip React's warning).
   await (document.fonts?.ready ?? Promise.resolve());
-  const { clone, width, height, palette } = renderInTheme(render(), theme);
-  await inlineImages(clone);
-
   const pad = 48;
   const head = subtitle ? 104 : 80;
   const foot = 76;
+  const fixed = { wide: { width: 1600, height: 900 }, square: { width: 1080, height: 1080 } }[size];
+  const space = fixed ? { width: fixed.width - pad * 2, height: fixed.height - head - foot - pad } : null;
+  const { clone, width, height, palette } = renderInTheme(render({ size, room: space }), theme);
+  await inlineImages(clone);
+
   const fitWidth = Math.min(1600 - pad * 2, width * fitScale);
-  const frameWidth = size === "square" ? 1080 : size === "wide" ? 1600 : Math.max(900, Math.round(fitWidth + pad * 2));
+  const frameWidth = fixed ? fixed.width : Math.max(900, Math.round(fitWidth + pad * 2));
   let chartWidth = size === "fit" ? fitWidth : frameWidth - pad * 2;
   let chartHeight = chartWidth * (height / width);
-  const frameHeight = size === "wide" ? 900 : size === "square" ? 1080 : Math.round(head + chartHeight + foot + pad);
+  const frameHeight = fixed ? fixed.height : Math.round(head + chartHeight + foot + pad);
   const room = frameHeight - head - foot - pad;
   if (chartHeight > room) {
     chartHeight = room;

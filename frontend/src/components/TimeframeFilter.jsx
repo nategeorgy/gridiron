@@ -53,7 +53,7 @@ export function formatWeeks(weeks) {
   return `${sorted.length === 1 ? "Week" : "Weeks"} ${parts.join(", ")}`;
 }
 
-export function TimeframeFilter({ weeks, season, seasonType = "REG", onChange, variant = "field" }) {
+export function TimeframeFilter({ weeks, season, seasonType = "REG", onChange, variant = "field", label: fieldLabel = "Timeframe" }) {
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState(null);
   const container = useRef(null);
@@ -154,7 +154,7 @@ export function TimeframeFilter({ weeks, season, seasonType = "REG", onChange, v
           </button>
         ) : (
           <>
-            <span className="text-xs font-medium uppercase tracking-wide text-muted">Timeframe</span>
+            <span className="text-xs font-medium uppercase tracking-wide text-muted">{fieldLabel}</span>
             <button
               type="button"
               ref={button}

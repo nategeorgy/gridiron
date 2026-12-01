@@ -7,6 +7,7 @@ https://claude.ai/artifact/NL7fLhH9VMw4YytbZDwdcT). Names and subheadings are Na
 | Page | Path | Subheading |
 | --- | --- | --- |
 | Scatter | `/explore/scatter` | Visualize how players rank between two stats |
+| Swarm (November 2026) | `/explore/swarm` | Visualize how players rank on a single stat |
 | Passing Network | `/explore/network` | Where each quarterback's targets go |
 | Player Comparison | `/explore/compare` | Compare up to five players side by side |
 | Target Analysis | `/explore/targets` | Where and how deep players are targeted |
@@ -23,6 +24,21 @@ separation vs YAC over expected, and every M4 preset. **Parked, not rejected:** 
 checkbox drawing where each player was last season. The data is `/stats/intelligence`,
 so a timeframe re-aggregates exactly as the leaderboards do (verified against the
 mockup's own recomputation for 140 players).
+
+**Swarm** (November 2026, mockup
+https://claude.ai/artifact/RRUZTFjqdRYYbGq5TyT6aT, Nate's picks: the side rail, the smooth
+gradient, dots filled in the team colour and ringed in its second, corner watermarks). Every
+player at a position on one stat as a vertical bee swarm: the height is his number, the
+background is the percentile of that number, and better is always up. Pre-built swarms per
+position in `frontend/src/constants/swarms.js` (Nate's list). Dots by default with the top
+five fantasy scorers named; up to ten can be, and everyone can be drawn as a headshot. The
+Qualified chip is the leaderboards' own. One `/stats/intelligence` request holds every player
+and every one of the position's stats, so nothing but the season, weeks, scoring and position
+refetches. **The two watermarks are part of the chart, never optional**: top left and bottom
+right, each pulled in far enough that cropping it out also cuts off the best or worst player,
+and the export dialog has no switch for them. The geometry (`utils/swarm.js`) is
+import-free because the tweet deck's F9 inlines it. F9 takes any stat at any position and any
+number of named players.
 
 **Passing Network.** The spread-out field (height is aDOT to scale, left to right is
 which side a receiver is targeted on more) and a radial layout. A field with each

@@ -12,6 +12,8 @@ __FONTS__
   --accent: #00b06a; --accent-text: #00925a; --accent-ink: #ffffff; --pos: #0a9d63; --neg: #dc4c4c; --warn: #b9770a; --scale-mid: #eab308;
   --series-1: #2a78d6; --series-2: #eb6834; --series-3: #1baf7a; --series-4: #eda100; --series-5: #e87ba4;
   --position-qb: var(--series-4); --position-rb: var(--series-1); --position-wr: var(--series-3); --position-te: var(--series-5);
+  --pctl-green: #22c55e; --pctl-yellow: #facc15; --pctl-orange: #f97316; --pctl-red: #ef4444;
+  --pctl-ink-green: #15803d; --pctl-ink-yellow: #946000; --pctl-ink-orange: #c2410c; --pctl-ink-red: #b91c1c;
   --plot-rule: rgba(20,24,33,0.7); --shade: rgba(20,30,60,0.35); --scrim: rgba(10,12,18,0.82);
   --depth0: color-mix(in srgb, var(--series-1) 56%, #ffffff); --depth1: var(--series-1); --depth2: color-mix(in srgb, var(--series-1) 78%, #0b1830); --depth3: color-mix(in srgb, var(--series-1) 48%, #0b1830);
   --sans: Inter, "Helvetica Neue", Arial, sans-serif; --mono: "JetBrains Mono", "SF Mono", Menlo, monospace;
@@ -23,7 +25,9 @@ __FONTS__
     --fg: #f2f3f6; --muted: #a8acb6; --faint: #71757f;
     --accent: #00e389; --accent-text: #00e389; --accent-ink: #04140c; --pos: #00e389; --neg: #f87171; --warn: #f5a524; --scale-mid: #facc15;
     --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #c98500; --series-5: #d55181;
-    --plot-rule: rgba(255,255,255,0.38); --shade: rgba(0,0,0,0.6); --scrim: rgba(0,0,0,0.82);
+    --pctl-green: #16a34a; --pctl-yellow: #eab308; --pctl-orange: #ea580c; --pctl-red: #dc2626;
+  --pctl-ink-green: #4ade80; --pctl-ink-yellow: #facc15; --pctl-ink-orange: #fb923c; --pctl-ink-red: #f87171;
+  --plot-rule: rgba(255,255,255,0.38); --shade: rgba(0,0,0,0.6); --scrim: rgba(0,0,0,0.82);
     --depth0: color-mix(in srgb, var(--series-1) 58%, var(--card)); --depth1: var(--series-1); --depth2: color-mix(in srgb, var(--series-1) 72%, #ffffff); --depth3: color-mix(in srgb, var(--series-1) 40%, #ffffff);
     color-scheme: dark;
   }
@@ -34,6 +38,8 @@ __FONTS__
   --fg: #f2f3f6; --muted: #a8acb6; --faint: #71757f;
   --accent: #00e389; --accent-text: #00e389; --accent-ink: #04140c; --pos: #00e389; --neg: #f87171; --warn: #f5a524; --scale-mid: #facc15;
   --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #c98500; --series-5: #d55181;
+  --pctl-green: #16a34a; --pctl-yellow: #eab308; --pctl-orange: #ea580c; --pctl-red: #dc2626;
+  --pctl-ink-green: #4ade80; --pctl-ink-yellow: #facc15; --pctl-ink-orange: #fb923c; --pctl-ink-red: #f87171;
   --plot-rule: rgba(255,255,255,0.38); --shade: rgba(0,0,0,0.6); --scrim: rgba(0,0,0,0.82);
   --depth0: color-mix(in srgb, var(--series-1) 58%, var(--card)); --depth1: var(--series-1); --depth2: color-mix(in srgb, var(--series-1) 72%, #ffffff); --depth3: color-mix(in srgb, var(--series-1) 40%, #ffffff);
   color-scheme: dark;
@@ -175,7 +181,7 @@ figcaption .actions { margin-left: auto; display: inline-flex; gap: 6px; }
 
   <section class="group" id="league">
     <div class="group-head">
-      <div><h2>F. League and Explore</h2><p>No fantasy points: the Explore tab's passing network and target analysis, league leaders, the race, and team charts. Every one takes a timeframe.</p></div>
+      <div><h2>F. League and Explore</h2><p>The Explore tab's passing network, target analysis and player swarm, league leaders, the race, and team charts. No fantasy points but on the swarm. Every one takes a timeframe.</p></div>
     </div>
     <div class="grid" id="league-grid"></div>
   </section>
@@ -186,6 +192,7 @@ figcaption .actions { margin-left: auto; display: inline-flex; gap: 6px; }
 <script>window.MARK_PATHS = __MARK__; window.FONT_FACES = __FONTS_JSON__;</script>
 <script id="data" type="application/json">__DATA__</script>
 <script src="img.js"></script>
+<script src="swarm.js"></script>
 <script>
 __JS__
 </script>

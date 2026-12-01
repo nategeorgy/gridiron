@@ -24,8 +24,9 @@ week only when it is rebuilt and published again.
    other team, and the cards say so. Both Thursday teams' player and team cards run a week
    further; the weekly series (C) stay on the last full week.
 3. Ask Claude to publish `tools/tweetkit/index.html` to the review page below with
-   `capabilities: {downloads: true}` and `files: {"img.js": "tools/tweetkit/img.js"}` (the
-   headshots and logos, which would take the page past its 16 MB cap). Publishing to the same link keeps it; publishing
+   `capabilities: {downloads: true}` and `files: {"img.js": "tools/tweetkit/img.js", "swarm.js":
+   "tools/tweetkit/swarm.js"}` (the headshots and logos, and every stat for the player swarm,
+   which would take the page past its 16 MB cap). Publishing to the same link keeps it; publishing
    without the link makes a new page.
 
 For a change to the cards themselves, ask Claude in any session; the code is here and
@@ -34,7 +35,7 @@ this README is the catalog.
 ## Two ways to make an image
 
 **The page.** https://claude.ai/artifact/4L9cX5h9qxcWZnysXjVTG4 (private; publish `index.html`
-with `img.js` beside it and `capabilities: {downloads: true}` to update it). Pick the game, player or team, set the
+with `img.js` and `swarm.js` beside it and `capabilities: {downloads: true}` to update it). Pick the game, player or team, set the
 card's controls (the faces on a chart, a position, an opponent), then **Save PNG** (the viewer
 asks you to confirm the file) or **Copy image** (paste straight into a post). The image is the
 theme you are viewing, at 2x. Where saving is not available, Save PNG shows the image to save
@@ -48,7 +49,7 @@ cd tools/tweetkit
 python3 pull.py            # newest fully played week; --week 6 to pick one
 python3 build_data.py
 python3 fetch_img.py       # headshots, logos and the two fonts, cached in img/ and fonts/
-python3 build.py           # index.html (to publish) and preview.html (to render)
+python3 build.py           # index.html, img.js and swarm.js (to publish) and preview.html (to render)
 node check.mjs             # every card x every game, player, team and option: no errors, no NaN
 ```
 
@@ -75,6 +76,8 @@ node render.mjs F1 --opt qb="Jared Goff" --opt tf=last4 --opt sit=red_zone
 node render.mjs F2 --opt grp=TE --opt view=ridge --opt tf=last3
 node render.mjs F3 --opt stat=rush_yds --opt pos=RB --opt per=game
 node render.mjs C12 --opt chart=wr-yprr --opt tf=last1
+node render.mjs F9 --opt pos=RB --opt stat=opportunity_share --opt size=wide --opt start=stat10
+node render.mjs F9 --opt pos=WR --opt stat=ngs_rec_separation --highlight "Puka Nacua,Ja'Marr Chase"
 ```
 
 A player control (`who`, `vs`, `qb`) takes a name or an id. Timeframes are `season`, `last4`, `last3`,
@@ -244,7 +247,7 @@ points (`CARD_FLOOR`), so a starter who missed games, like A.J. Brown, can still
 
 ### F. League and Explore (no argument)
 
-None of these uses fantasy points. Each takes a timeframe: the season, the last 4, 3 or 2 weeks, or the newest week.
+None of these but F9 uses fantasy points. Each takes a timeframe: the season, the last 4, 3 or 2 weeks, or the newest week.
 
 | Card | Name | Size | What it shows | Controls | Status |
 |---|---|---|---|---|---|
@@ -256,6 +259,7 @@ None of these uses fantasy points. Each takes a timeframe: the season, the last 
 | F6 | Team scatter plots | 1600x900 | Six team questions as logo scatters: passing vs running, pass vs run defense, PROE vs EPA, points for vs against, success vs explosive, pace vs pass rate | Chart, timeframe, highlight | Added Oct 28 |
 | F7 | Target share ring | 1600x900 | A quarterback's targets as a ring split by receiver (coloured by position, faces on the slices, his face in the middle), beside every receiver's share bar, yards, touchdowns and EPA per target | Quarterback, timeframe, receivers | Added Nov 13, no fantasy |
 | F8 | Lineup cards | 1600x900 | The quarterback and his top six receivers as cards in the team's colours: share of targets, the line, a 4x3 heat grid of where each is targeted (deep at the top, left to right as he sees it), aDOT and EPA per target | Quarterback, timeframe | Added Nov 13, no fantasy |
+| F9 | Player swarm | 1200x1500 or 1600x900 | The Explore tab's Swarm: everyone at a position on one stat, the height his number, the background the percentile of it, dots in team colours and the named players as faces with their number and percentile. Any stat at any position (every registry stat but the VORP family), and as many names as you like. The two corner watermarks are part of the chart | Position, stat, timeframe, qualified or everyone, dots or headshots, size, who it starts with, highlighted | Added Nov 30 |
 
 ## Rules the cards follow
 
@@ -306,8 +310,9 @@ None of these uses fantasy points. Each takes a timeframe: the season, the last 
 | `pull.py` | Calls the local API for the week's recaps, previews, team stats and breakdowns, every week's player board, Insight boards and the reply-card players (with the player page's endpoints: career detail, weekly ranks, splits, next game, by quarterback, carries), each timeframe window, and the Explore target boards and passing networks one week at a time. Writes `raw/*.json` |
 | `build_data.py` | Trims `raw/` into `data.json`: risers and fallers, bye weeks, team cards, scatter pools, weekly finishes, and the images needed |
 | `fetch_img.py` | Downloads headshots (220px WebP from the NFL CDN), both ESPN logo variants and the Inter and JetBrains Mono fonts |
-| `build.py` | Inlines the brand mark (from `components/Brand.jsx`), the fonts, data and `src/` into `index.html` and `preview.html`, and writes the images to `img.js` beside them |
+| `build.py` | Inlines the brand mark (from `components/Brand.jsx`), the fonts, data and `src/` into `index.html` and `preview.html`, and writes the images to `img.js` and the swarm's stats to `swarm.js` beside them |
 | `src/core.js` | Frame, text, faces, logos, chips, grouped tiles, the shared scatter plot, team colours, formats |
+| `src/swarm.js` | F9. The geometry and the site's own swarms are `frontend/src/utils/swarm.js` and `constants/swarms.js`, which `build.py` inlines (so both must stay import-free); this file draws them and reads `window.KIT_SWARM` from the built `swarm.js` |
 | `src/recap.js`, `preview.js`, `weekly.js`, `player.js`, `playerpage.js`, `pizza.js`, `trio.js`, `team.js`, `explore.js` | One function per card, each returning an SVG string. `explore.js` also holds the timeframe windows and the network and target sums |
 | `src/app.js` | The page: pickers, each card's controls (`GROUPS`), theme, Save PNG and Copy image, the lightbox, and the solo mode `render.mjs` uses (`?card=C8&theme=dark&opt.pos=RB&hl=...`) |
 | `render.mjs` | Headless Chrome over its DevTools protocol: one PNG per card and theme, and warns about text outside the card |

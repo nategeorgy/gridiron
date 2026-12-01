@@ -1,11 +1,20 @@
-"""src/* + data.json + img.json -> index.html + img.js (the page and its images, published together)."""
+"""src/* + data.json + swarm.json + img.json -> index.html + swarm.js + img.js, published together."""
 import json, os, re
 HERE = os.path.dirname(os.path.abspath(__file__))
 BRAND = os.path.join(HERE, "..", "..", "frontend", "src", "components", "Brand.jsx")
 brand = open(BRAND).read()
 paths = {k: re.search(rf'{k}: "([^"]+)"', brand).group(1) for k in ("ink", "accent")}
 src = lambda n: open(os.path.join(HERE, "src", n)).read()
-js = "\n".join(src(n) for n in ("core.js", "recap.js", "preview.js", "weekly.js", "player.js", "playerpage.js", "pizza.js", "trio.js", "team.js", "explore.js", "viz.js", "app.js"))
+# The swarm's geometry and pre-built stats are the site's own modules, inlined, so the card
+# and the Swarm page cannot drift apart. Both are import-free on purpose.
+FRONTEND = os.path.join(HERE, "..", "..", "frontend", "src")
+def inline(path):
+    code = open(os.path.join(FRONTEND, path)).read()
+    assert not re.search(r"^import ", code, re.M), f"{path} must stay import-free: build.py inlines it"
+    names = re.findall(r"^export (?:function|const) (\w+)", code, re.M)
+    return "(() => {\n" + re.sub(r"^export ", "", code, flags=re.M) + f"\nreturn {{ {', '.join(names)} }};\n}})()"
+shared = f"const SWARM_GEOMETRY = {inline('utils/swarm.js')};\nconst SWARM_PRESETS = {inline('constants/swarms.js')};\n"
+js = shared + "\n".join(src(n) for n in ("core.js", "recap.js", "preview.js", "weekly.js", "player.js", "playerpage.js", "pizza.js", "trio.js", "team.js", "explore.js", "viz.js", "swarm.js", "app.js"))
 data = open(os.path.join(HERE, "data.json")).read().replace("</", "<\\/")
 img = open(os.path.join(HERE, "img.json")).read()
 page = src("page.html")
@@ -19,9 +28,10 @@ page = page.replace("__FONTS_JSON__", json.dumps(fonts)).replace("__FONTS__", fo
 page = page.replace("__MARK__", json.dumps(paths)).replace("__DATA__", data).replace("__JS__", js)
 # The images go in their own file beside the page (published with it): together they pass 16 MB.
 open(os.path.join(HERE, "img.js"), "w").write("window.KIT_IMG = " + img + ";\n")
+open(os.path.join(HERE, "swarm.js"), "w").write("window.KIT_SWARM = " + open(os.path.join(HERE, "swarm.json")).read() + ";\n")
 out = os.path.join(HERE, "index.html")
 open(out, "w").write(page)
 # The publish wraps the page in a skeleton; local checks need one of their own.
 open(os.path.join(HERE, "preview.html"), "w").write(
     '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"></head><body>' + page + "</body></html>")
-print("index.html", os.path.getsize(out) // 1024, "kB; img.js", os.path.getsize(os.path.join(HERE, "img.js")) // 1024, "kB")
+print(", ".join(f"{name} {os.path.getsize(os.path.join(HERE, name)) // 1024} kB" for name in ("index.html", "img.js", "swarm.js")))

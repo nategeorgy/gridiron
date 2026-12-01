@@ -117,6 +117,11 @@ for _position in POSITIONS:
                                                 + WEEK_GRID[_position] + SIMILAR[_position]))
     RANKS[_position] = list(dict.fromkeys(RANKS[_position] + NFL_RANKS[_position]))
 SITUATIONS = ["all", "red_zone", "late_downs"]
+# F9, the player swarm, offers every stat in the registry except these: the VORP family is
+# off every surface, the fixed-scoring points repeat fantasy_points, and no free source has
+# slot snaps.
+SWARM_SKIP = ("vorp", "replacement", "fantasy_points_ppr", "fantasy_points_half", "fantasy_points_std",
+              "fantasy_ppg_ppr", "fantasy_ppg_half", "fantasy_ppg_std", "slot_snaps")
 # A passer needs this many targets in the season for the network card to offer him.
 NETWORK_MIN_TARGETS = 40
 
@@ -293,6 +298,20 @@ def main():
             for position in POSITIONS
         }
         out["team_windows"][key] = get("/teams/stats", season=SEASON, weeks=wk)
+    # Every stat for everyone with enough games, per window, for the player swarm. Like the
+    # site's Swarm page: the percentiles are the API's own, `minimum` says who qualifies and
+    # `as_if` which percentiles are as if qualified.
+    metrics = [m for m in get("/metrics")["data"] if not any(skip in m["id"] for skip in SWARM_SKIP)]
+    stat_ids = [m["id"] for m in metrics]
+    keep = ["player_id", "name", "team_abbreviation", "games_played", "minimum", "as_if", "percentiles"] + stat_ids
+    out["swarm"] = {"metrics": metrics, "windows": {}}
+    for key, weeks in windows.items():
+        out["swarm"]["windows"][key] = {}
+        for position in POSITIONS:
+            board = every_row("/stats/intelligence", season=SEASON, weeks=",".join(map(str, weeks)), position=position,
+                              metric="fantasy_points", scoring="ppr", percentiles=",".join(stat_ids))
+            out["swarm"]["windows"][key][position] = [{k: row.get(k) for k in keep} for row in board]
+    print("swarm", len(stat_ids), "stats", {p: len(v) for p, v in out["swarm"]["windows"]["season"].items()}, file=sys.stderr)
     # Quarterbacks week by week, for the leaders and the race (the other positions are in weekly_boards).
     out["weekly_qb"] = {week: every_row("/stats/leaderboard", season=SEASON, week=week, position="QB",
                                         metric="fantasy_points", scoring="ppr")
