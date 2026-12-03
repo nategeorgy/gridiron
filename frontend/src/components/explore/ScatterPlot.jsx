@@ -1,5 +1,6 @@
-// A scatter of players, as headshots or dots. Used by the Scatter page and by Player
-// Comparison's "On the scatter".
+// A scatter of players as headshots, with one or a few of them in front of the rest: the
+// player page's Stats tab and Player Comparison's "On the scatter". Explore's Scatter page
+// draws its own (ScatterChart.jsx).
 //
 // Medians are dashed so the corners carry the story (or, for expected against actual, a
 // diagonal marks scoring exactly as expected). Players sharing an exact pair of values,
@@ -26,19 +27,17 @@ function tickText(metric, value) {
 /**
  * @param points   [{ id, name, position, headshot_url, x, y, z?, rank, ring?, label? }]
  * @param context  background points [{ x, y }] drawn faintly (the league behind a comparison)
- * @param display  "heads" | "dots"
  * @param lit      ids to emphasise (the rest dim) when non-empty
  * @param always   ids whose names are always drawn
  * @param tip      a useChartTooltip() instance, with tipFor(point); omit for exports
  * @param compact  the phone box (see COMPACT); never for an export
  */
 export function ScatterPlot({
-  points, context = [], xMetric, yMetric, sizeMetric, identity = false, corners, display = "heads",
-  labels = true, outliers = true, always = [], lit, fixedRadius: fixedRadiusProp, width: widthProp = 1180, height: heightProp = 600,
-  tip, tipFor, onPick, compact = false,
+  points, context = [], xMetric, yMetric, sizeMetric, identity = false, corners,
+  outliers = true, always = [], lit, fixedRadius: fixedRadiusProp, width: widthProp = 1180, height: heightProp = 600,
+  tip, tipFor, compact = false,
 }) {
   const clipId = useClipId();
-  const heads = display !== "dots";
   const width = compact ? COMPACT.width : widthProp;
   const height = compact ? COMPACT.height : heightProp;
   const margin = compact ? COMPACT.margin : MARGIN;
@@ -65,9 +64,9 @@ export function ScatterPlot({
     const [z0, z1] = [Math.min(...sizes), Math.max(...sizes)];
     const radius = (p) => {
       if (fixedRadius) return fixedRadius;
-      if (!sizeMetric || p.z === null || p.z === undefined) return (heads ? 16 : 5.5) * scale;
+      if (!sizeMetric || p.z === null || p.z === undefined) return 16 * scale;
       const k = Math.sqrt((p.z - z0) / (z1 - z0 || 1));
-      return (heads ? 11 + 15 * k : 3.5 + 7.5 * k) * scale;
+      return (11 + 15 * k) * scale;
     };
 
     // Fan out exact ties around the shared point.
@@ -85,7 +84,7 @@ export function ScatterPlot({
           offsets.set(p.id, [0, 0]);
           return;
         }
-        const ring = heads ? radius(p) * 1.05 + list.length * 1.5 : radius(p) * 1.8;
+        const ring = radius(p) * 1.05 + list.length * 1.5;
         const angle = -Math.PI / 2 + (index / list.length) * Math.PI * 2;
         offsets.set(p.id, [Math.cos(angle) * ring, Math.sin(angle) * ring]);
       });
@@ -99,38 +98,35 @@ export function ScatterPlot({
     // Name the outliers (distance from the medians, in each axis's own units) and anyone
     // asked for, wherever a label fits.
     const placedLabels = [];
-    if (labels) {
-      const span = (value, lo, hi) => (value - lo) / (hi - lo || 1);
-      const picked = new Set(always);
-      if (outliers) {
-        [...points]
-          .map((p) => ({ p, distance: Math.hypot(span(p.x, x0, x1) - span(medianX, x0, x1), span(p.y, y0, y1) - span(medianY, y0, y1)) }))
-          .sort((a, b) => b.distance - a.distance)
-          .slice(0, compact ? COMPACT.named : heads ? 9 : 12)
-          .forEach(({ p }) => picked.add(p.id));
-        if (!heads) [...points].sort((a, b) => a.rank - b.rank).slice(0, compact ? 4 : 8).forEach((p) => picked.add(p.id));
-      }
-      const boxes = [];
-      const ordered = marks.filter((mark) => picked.has(mark.point.id))
-        .sort((a, b) => (always.includes(b.point.id) ? 1 : 0) - (always.includes(a.point.id) ? 1 : 0));
-      for (const mark of ordered) {
-        const text = mark.point.label ?? lastName(mark.point.name);
-        const textWidth = text.length * 6.6 + 4;
-        const forced = always.includes(mark.point.id);
-        const { cx, cy, r } = mark;
-        const spots = [[cx + r + 5, cy + 4, "start"], [cx - r - 5, cy + 4, "end"], [cx, cy - r - 6, "middle"], [cx, cy + r + 13, "middle"]];
-        for (const [tx, ty, anchor] of spots) {
-          const bx = anchor === "start" ? tx : anchor === "end" ? tx - textWidth : tx - textWidth / 2;
-          const box = { x: bx, y: ty - 10, w: textWidth, h: 13 };
-          if (box.x < margin.left || box.x + textWidth > width - margin.right || box.y < margin.top) continue;
-          const hitsLabel = boxes.some((b) => box.x < b.x + b.w && box.x + box.w > b.x && box.y < b.y + b.h && box.y + box.h > b.y);
-          const hitsMark = marks.some((other) => other.point.id !== mark.point.id
-            && other.cx + other.r > box.x && other.cx - other.r < box.x + box.w && other.cy + other.r > box.y && other.cy - other.r < box.y + box.h);
-          if (hitsLabel || (hitsMark && !forced)) continue;
-          boxes.push(box);
-          placedLabels.push({ id: mark.point.id, x: tx, y: ty, anchor, text });
-          break;
-        }
+    const span = (value, lo, hi) => (value - lo) / (hi - lo || 1);
+    const picked = new Set(always);
+    if (outliers) {
+      [...points]
+        .map((p) => ({ p, distance: Math.hypot(span(p.x, x0, x1) - span(medianX, x0, x1), span(p.y, y0, y1) - span(medianY, y0, y1)) }))
+        .sort((a, b) => b.distance - a.distance)
+        .slice(0, compact ? COMPACT.named : 9)
+        .forEach(({ p }) => picked.add(p.id));
+    }
+    const boxes = [];
+    const ordered = marks.filter((mark) => picked.has(mark.point.id))
+      .sort((a, b) => (always.includes(b.point.id) ? 1 : 0) - (always.includes(a.point.id) ? 1 : 0));
+    for (const mark of ordered) {
+      const text = mark.point.label ?? lastName(mark.point.name);
+      const textWidth = text.length * 6.6 + 4;
+      const forced = always.includes(mark.point.id);
+      const { cx, cy, r } = mark;
+      const spots = [[cx + r + 5, cy + 4, "start"], [cx - r - 5, cy + 4, "end"], [cx, cy - r - 6, "middle"], [cx, cy + r + 13, "middle"]];
+      for (const [tx, ty, anchor] of spots) {
+        const bx = anchor === "start" ? tx : anchor === "end" ? tx - textWidth : tx - textWidth / 2;
+        const box = { x: bx, y: ty - 10, w: textWidth, h: 13 };
+        if (box.x < margin.left || box.x + textWidth > width - margin.right || box.y < margin.top) continue;
+        const hitsLabel = boxes.some((b) => box.x < b.x + b.w && box.x + box.w > b.x && box.y < b.y + b.h && box.y + box.h > b.y);
+        const hitsMark = marks.some((other) => other.point.id !== mark.point.id
+          && other.cx + other.r > box.x && other.cx - other.r < box.x + box.w && other.cy + other.r > box.y && other.cy - other.r < box.y + box.h);
+        if (hitsLabel || (hitsMark && !forced)) continue;
+        boxes.push(box);
+        placedLabels.push({ id: mark.point.id, x: tx, y: ty, anchor, text });
+        break;
       }
     }
 
@@ -139,7 +135,7 @@ export function ScatterPlot({
       xTicks: niceTicks(x0, x1, compact ? 5 : 8).filter((tick) => xMetric?.format !== "int" || Number.isInteger(tick)),
       yTicks: niceTicks(y0, y1, compact ? 5 : 6).filter((tick) => yMetric?.format !== "int" || Number.isInteger(tick)),
     };
-  }, [points, context, identity, width, height, sizeMetric, heads, fixedRadius, labels, outliers, always, xMetric, yMetric, compact, scale, margin]);
+  }, [points, context, identity, width, height, sizeMetric, fixedRadius, outliers, always, xMetric, yMetric, compact, scale, margin]);
 
   const { X, Y, x0, x1, y0, y1 } = layout;
   const litSet = lit && lit.size ? lit : null;
@@ -197,18 +193,9 @@ export function ScatterPlot({
           const state = litSet ? (litSet.has(point.id) ? " is-lit" : " is-dim") : "";
           return (
             <g key={point.id} className={`bubble${state}`} transform={`translate(${cx} ${cy})`}
-              {...(tip ? hoverProps(tip, () => tipFor?.(point)) : {})}
-              onClick={onPick ? () => onPick(point) : undefined}>
-              {heads ? (
-                <SvgHeadshot url={point.headshot_url} name={point.name} r={r} ring={point.ring ?? positionColor(point.position)}
-                  ringWidth={point.ring ? 3 : 2} clipId={clipId} />
-              ) : (
-                <>
-                  <circle r={r + 2} fill="var(--surface-solid)" />
-                  <circle r={r} fill={point.ring ?? "color-mix(in srgb, var(--accent) 80%, transparent)"} />
-                  <circle className="ring" r={r + 1} fill="none" stroke="transparent" />
-                </>
-              )}
+              {...(tip ? hoverProps(tip, () => tipFor?.(point)) : {})}>
+              <SvgHeadshot url={point.headshot_url} name={point.name} r={r} ring={point.ring ?? positionColor(point.position)}
+                ringWidth={point.ring ? 3 : 2} clipId={clipId} />
               <circle r={Math.max(r, 12)} fill="transparent" />
             </g>
           );

@@ -72,7 +72,6 @@ export function StatScatter({ page }) {
             sizeMetric={preset.size ? metrics[preset.size] : null}
             identity={preset.identity}
             corners={preset.corners}
-            display="heads"
             always={[playerId]}
             lit={new Set([playerId])}
             tip={tip}

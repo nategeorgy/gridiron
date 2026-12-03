@@ -218,6 +218,19 @@ const GROUPS = {
         { key: "start", type: "select", label: "Start with", options: SWARM_STARTS, defaults: () => "points5", resets: ["hl"] },
         { key: "hl", type: "highlight", label: "Highlighted", pool: (_, o) => swarmPoints(o), defaults: (_, o) => defaultSwarmFaces(o) },
       ] },
+    { id: "F10", name: "Player scatter", fn: cardPlayerScatter, wide: (o) => o.size !== "square", isNew: true, note: "The Explore tab's Scatter: everyone at a position between two stats, dots in team colours, the medians dashed and the named players as faces with both numbers. Start from one of the site's charts or pick any two stats. Click a dot to name him.",
+      controls: [
+        { key: "pos", type: "select", label: "Position", options: FINISH_OPTIONS, defaults: () => "WR", resets: ["chart", "x", "y", "hl"] },
+        { key: "chart", type: "select", label: "Chart", options: (_, o) => playerScatterCharts(o).map((chart) => [chart.id, chart.label]), defaults: (_, o) => playerScatterCharts(o)[0].id, resets: ["x", "y", "hl"] },
+        { key: "x", type: "select", label: "Across", options: (_, o) => playerScatterStatOptions(o), defaults: (_, o) => playerScatterChart(o).x, resets: ["hl"] },
+        { key: "y", type: "select", label: "Up", options: (_, o) => playerScatterStatOptions(o), defaults: (_, o) => playerScatterChart(o).y, resets: ["hl"] },
+        tfControl(),
+        { key: "who", type: "select", label: "Players", options: [["qualified", "Qualified only"], ["all", "Everyone"]], defaults: () => "qualified" },
+        { key: "marks", type: "select", label: "Marks", options: [["dots", "Dots"], ["heads", "Headshots"]], defaults: () => "dots" },
+        { key: "size", type: "select", label: "Size", options: [["wide", "Wide"], ["square", "Square"]], defaults: () => "wide" },
+        { key: "start", type: "select", label: "Start with", options: PLAYER_SCATTER_STARTS, defaults: () => "points5", resets: ["hl"] },
+        { key: "hl", type: "highlight", label: "Highlighted", pool: (_, o) => playerScatterPoints(o), defaults: (_, o) => defaultPlayerScatterFaces(o) },
+      ] },
   ],
 };
 const NOTES = {

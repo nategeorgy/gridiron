@@ -1,10 +1,11 @@
-// The Swarm page's highlighted players: who is named on the chart, each with his number
-// and percentile, a search to add someone, and the shortcuts.
+// Swarm's and Scatter's highlighted players: who is named on the chart, each with his
+// numbers and their percentiles, a search to add someone, and the shortcuts.
 //
-// Adding someone searches the swarm's own players rather than the whole site, so nobody
+// Adding someone searches the chart's own players rather than the whole site, so nobody
 // can be picked who is not on the chart. The result list is a Popover (portalled): the
 // rail is a glass card, which would otherwise paint it under the card below.
 import { useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { Popover } from "../ui/Popover";
 import { AsIfNumber } from "../AsIfNumber";
 import { ordinal } from "../../utils/format";
@@ -14,7 +15,7 @@ import { Headshot } from "./common";
 const MAX_RESULTS = 8;
 const fold = (text) => text.normalize("NFD").replace(/[̀-ͯ'.]/g, "").toLowerCase();
 
-function AddPlayer({ candidates, onAdd, full, max, position }) {
+function AddPlayer({ candidates, onAdd, full, max, position, what }) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState(false);
@@ -73,61 +74,92 @@ function AddPlayer({ candidates, onAdd, full, max, position }) {
             ))}
           </div>
         ) : (
-          <p className="px-1 py-1 text-xs text-muted">No {position} in this swarm by that name.</p>
+          <p className="px-1 py-1 text-xs text-muted">No {position} in this {what} by that name.</p>
         )}
       </Popover>
     </>
   );
 }
 
+/** A percentile on its colour, open where he is below the minimum. */
+function Percentile({ cell, className }) {
+  if (cell.percentile === null || cell.percentile === undefined) return null;
+  return (
+    <span className={`stat-num rounded-md text-center font-semibold text-fg ${className}`}
+      style={{ background: cell.open ? undefined : percentileFill(cell.percentile) }}>
+      <AsIfNumber open={cell.open}>{ordinal(cell.percentile)}</AsIfNumber>
+    </span>
+  );
+}
+
 /**
  * @param entries   the highlighted players in order, as { id, name, point } where `point`
- *                  is null for someone picked earlier who is not in this swarm
- * @param candidates  the swarm's other players
+ *                  is null for someone picked earlier who is not on this chart
+ * @param candidates  the chart's other players
+ * @param cells     (point) => [{ id, text, percentile, open }], one per stat on the chart
+ * @param headings  what each cell is, for a chart with more than one
+ * @param what      "swarm" or "scatter", for the copy
  * @param shortcuts [{ label, onClick }]
+ * @param linkTo    (id) => a path to open from his name, where the page has one to offer
  */
-export function HighlightPanel({ entries, candidates, format, position, max, onAdd, onRemove, shortcuts }) {
+export function HighlightPanel({ entries, candidates, cells, headings, position, what, max, onAdd, onRemove, shortcuts, linkTo }) {
   return (
-    <div className="grid gap-2">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-2">
       <div className="flex items-center justify-between">
         <span className="text-xs font-medium uppercase tracking-wide text-muted">Highlighted</span>
         <span className="stat-num text-[11px] text-faint">{entries.length} of {max}</span>
       </div>
 
       {entries.length > 0 ? (
-        <ul className="grid gap-0.5">
-          {entries.map(({ id, name, point }) => (
-            <li key={id} className="flex items-center gap-2.5 rounded-lg py-1 pl-0.5 pr-0 hover:bg-surface-2">
-              <Headshot url={point?.headshot_url} name={name} size={28} />
-              <span className="min-w-0 flex-1 leading-tight">
-                <span className={`block truncate text-[13px] font-semibold ${point ? "text-fg" : "text-faint"}`}>{name}</span>
-                <span className="stat-num text-[11px] text-faint">
-                  {point ? `${point.team} · ${point.games} game${point.games === 1 ? "" : "s"}` : "Not in this swarm"}
-                </span>
-              </span>
-              {point && (
-                <>
-                  <span className="stat-num text-[13px] font-semibold text-fg">{format(point.value)}</span>
-                  {point.percentile !== null && (
-                    <span className="stat-num min-w-[40px] rounded-md px-1.5 py-0.5 text-center text-[11px] font-semibold text-fg"
-                      style={{ background: point.open ? undefined : percentileFill(point.percentile) }}>
-                      <AsIfNumber open={point.open}>{ordinal(point.percentile)}</AsIfNumber>
+        <>
+          {headings && (
+            <div className="-mb-1 flex justify-end gap-1 pr-[36px] text-[9.5px] font-semibold uppercase text-faint" aria-hidden="true">
+              {headings.map((heading) => <span key={heading} className="flex w-[45px] justify-center whitespace-nowrap">{heading}</span>)}
+            </div>
+          )}
+          <ul className="grid grid-cols-[minmax(0,1fr)] gap-0.5">
+            {entries.map(({ id, name, point }) => {
+              const shown = point ? cells(point) : [];
+              const label = `block truncate text-[13px] font-semibold ${point ? "text-fg" : "text-faint"}`;
+              return (
+                <li key={id} className={`flex items-center ${headings ? "gap-2" : "gap-2.5"} rounded-lg py-1 pl-0.5 pr-0 hover:bg-surface-2`}>
+                  <Headshot url={point?.headshot_url} name={name} size={28} />
+                  <span className="min-w-0 flex-1 leading-tight">
+                    {linkTo ? <Link to={linkTo(id)} title={name} className={`${label} hover:text-accent`}>{name}</Link> : <span className={label}>{name}</span>}
+                    <span className="stat-num text-[11px] text-faint">
+                      {point ? `${point.team} · ${point.games} game${point.games === 1 ? "" : "s"}` : `Not in this ${what}`}
+                    </span>
+                  </span>
+                  {shown.length === 1 && (
+                    <>
+                      <span className="stat-num text-[13px] font-semibold text-fg">{shown[0].text}</span>
+                      <Percentile cell={shown[0]} className="min-w-[40px] px-1.5 py-0.5 text-[11px]" />
+                    </>
+                  )}
+                  {shown.length > 1 && (
+                    <span className="flex gap-1">
+                      {shown.map((cell) => (
+                        <span key={cell.id} className="grid w-[45px] justify-items-center gap-0.5">
+                          <span className="stat-num text-[12.5px] font-semibold leading-none text-fg">{cell.text}</span>
+                          <Percentile cell={cell} className="w-full px-1 py-px text-[10.5px] leading-[14px]" />
+                        </span>
+                      ))}
                     </span>
                   )}
-                </>
-              )}
-              <button type="button" onClick={() => onRemove(id)} aria-label={`Remove ${name}`}
-                className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm leading-none text-faint transition hover:text-fg">
-                ×
-              </button>
-            </li>
-          ))}
-        </ul>
+                  <button type="button" onClick={() => onRemove(id)} aria-label={`Remove ${name}`}
+                    className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm leading-none text-faint transition hover:text-fg">
+                    ×
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </>
       ) : (
         <p className="py-1 text-xs text-faint">No one highlighted. Search below or click a player.</p>
       )}
 
-      <AddPlayer candidates={candidates} onAdd={onAdd} full={entries.length >= max} max={max} position={position} />
+      <AddPlayer candidates={candidates} onAdd={onAdd} full={entries.length >= max} max={max} position={position} what={what} />
 
       <div className="flex flex-wrap gap-x-1 gap-y-0.5">
         {shortcuts.map((shortcut) => (
