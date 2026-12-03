@@ -5,16 +5,21 @@ BRAND = os.path.join(HERE, "..", "..", "frontend", "src", "components", "Brand.j
 brand = open(BRAND).read()
 paths = {k: re.search(rf'{k}: "([^"]+)"', brand).group(1) for k in ("ink", "accent")}
 src = lambda n: open(os.path.join(HERE, "src", n)).read()
-# The swarm's geometry and pre-built stats are the site's own modules, inlined, so the card
-# and the Swarm page cannot drift apart. Both are import-free on purpose.
+# The swarm's and the scatter's geometry and charts are the site's own modules, inlined, so
+# the cards and the Explore pages cannot drift apart. Each is import-free on purpose, except
+# that one may import from a module inlined before it (`uses`), which it then reads from.
 FRONTEND = os.path.join(HERE, "..", "..", "frontend", "src")
-def inline(path):
+def inline(path, uses=None):
     code = open(os.path.join(FRONTEND, path)).read()
+    for module, name in (uses or {}).items():
+        code = re.sub(rf'^import \{{([^}}]+)\}} from "{re.escape(module)}";$', lambda m: f"const {{{m.group(1)}}} = {name};", code, flags=re.M)
     assert not re.search(r"^import ", code, re.M), f"{path} must stay import-free: build.py inlines it"
     names = re.findall(r"^export (?:function|const) (\w+)", code, re.M)
     return "(() => {\n" + re.sub(r"^export ", "", code, flags=re.M) + f"\nreturn {{ {', '.join(names)} }};\n}})()"
-shared = f"const SWARM_GEOMETRY = {inline('utils/swarm.js')};\nconst SWARM_PRESETS = {inline('constants/swarms.js')};\n"
-js = shared + "\n".join(src(n) for n in ("core.js", "recap.js", "preview.js", "weekly.js", "player.js", "playerpage.js", "pizza.js", "trio.js", "team.js", "explore.js", "viz.js", "swarm.js", "app.js"))
+shared = (f"const SWARM_GEOMETRY = {inline('utils/swarm.js')};\nconst SWARM_PRESETS = {inline('constants/swarms.js')};\n"
+          f"const SCATTER_GEOMETRY = {inline('utils/scatter.js', {'./swarm.js': 'SWARM_GEOMETRY'})};\n"
+          f"const SCATTER_SITE = {inline('constants/scatters.js')};\n")
+js = shared + "\n".join(src(n) for n in ("core.js", "recap.js", "preview.js", "weekly.js", "player.js", "playerpage.js", "pizza.js", "trio.js", "team.js", "explore.js", "viz.js", "swarm.js", "playerscatter.js", "app.js"))
 data = open(os.path.join(HERE, "data.json")).read().replace("</", "<\\/")
 img = open(os.path.join(HERE, "img.json")).read()
 page = src("page.html")

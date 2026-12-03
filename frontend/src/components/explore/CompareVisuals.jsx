@@ -108,7 +108,7 @@ function CompareScatter({ slots, kind, weeks, scoring, league, metrics }) {
   );
   const plot = (forExport = false) => (
     <ScatterPlot points={points} context={context} xMetric={metrics[preset.x]} yMetric={metrics[preset.y]}
-      identity={preset.identity} corners={preset.corners} display="heads" fixedRadius={20} labels outliers={false}
+      identity={preset.identity} corners={preset.corners} fixedRadius={20} outliers={false}
       always={points.map((point) => point.id)} height={520} tip={forExport ? undefined : tip} tipFor={tipFor}
       compact={phone && !forExport} />
   );

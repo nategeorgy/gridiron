@@ -17,13 +17,36 @@ Every chart exports a branded PNG, and every page keeps its state in the URL.
 
 ## What each page decided
 
-**Scatter.** Pre-canned questions per position (QB, RB, WR, TE), chips above one
-full-width chart, never free axes. The presets are `frontend/src/constants/scatters.js`.
-Cut on review: QB pressure rate vs EPA, QB inside-5 carries vs rushing TDs, WR/TE
-separation vs YAC over expected, and every M4 preset. **Parked, not rejected:** a
-checkbox drawing where each player was last season. The data is `/stats/intelligence`,
-so a timeframe re-aggregates exactly as the leaderboards do (verified against the
-mockup's own recomputation for 140 players).
+**Scatter.** Pre-canned charts per position (QB, RB, WR, TE), never free axes. The
+presets are `frontend/src/constants/scatters.js`. Cut on review: QB pressure rate vs EPA,
+QB inside-5 carries vs rushing TDs, WR/TE separation vs YAC over expected, and every M4
+preset. **Parked, not rejected:** a checkbox drawing where each player was last season. The
+data is `/stats/intelligence`, so a timeframe re-aggregates exactly as the leaderboards do
+(verified against the mockup's own recomputation for 140 players).
+
+December 2026: rebuilt on the Swarm's layout at Nate's ask (position, chart dropdown, dots or
+headshots, highlighted players, image export, watermarks). What a second stat changed:
+
+- **The background is plain**, unlike the swarm's. It launched with a percentile gradient per
+  axis laid over each other, and Nate dropped it after seeing the charts both ways: a dot's
+  place already says how good it is at both, the mixed corners went muddy, team-colour dots
+  sank into the red and dark ends, and on expected vs actual it was green almost everywhere
+  while the question is the line. The percentile colour stays on the highlighted players'
+  numbers. No percentile marks along the edges either (also his call): the medians are the
+  only lines labelled there.
+- **A dot never moves.** A swarm can slide a dot along its row; here both directions mean
+  something. Players tied on both stats share the point out, and a highlighted face that
+  would cover another moves with a line back to its spot.
+- **The dashed lines are the median of the qualified players shown**, not the 50th
+  percentile. They are the same for a rate, but a count's percentile pool includes everyone
+  with enough games, and that 50th percentile sits in the corner of the chart.
+- **Highlighting replaced three things**: pinning a player, "Name the outliers" (now a "Top 5
+  outliers" shortcut, measured from the diagonal on expected vs actual) and the search box.
+- The bubble size, corner captions, the table and the CSV stayed. The "how many players"
+  limit went too: the chart is everyone, or everyone at the minimum with the Qualified chip.
+- The tweet deck's F10 is the same chart: `build.py` inlines `utils/scatter.js` and
+  `constants/scatters.js`, so it starts from the site's charts, and it also takes any two
+  stats at any position and any number of names.
 
 **Swarm** (November 2026, mockup
 https://claude.ai/artifact/RRUZTFjqdRYYbGq5TyT6aT, Nate's picks: the side rail, the smooth

@@ -1,270 +1,282 @@
-// Scatter: one question at a time, every qualified player at a position answering it.
+// Scatter: every player at a position between two stats, with up to ten of them named.
 //
-// The questions are curated per position (constants/scatters.js): two metrics chosen
-// at random usually make a meaningless cloud. The data is the leaderboard's own
-// (/stats/intelligence), so a timeframe re-aggregates exactly as the boards do, and each
-// tooltip's percentile is the same one the leaderboard prints under that value.
-import { MINIMUM_RULES, minimumRule } from "../utils/qualifiers";
-import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+// The charts are curated per position (constants/scatters.js): two metrics chosen at random
+// usually make a meaningless cloud. The players, their percentiles and who is highlighted
+// are usePlayerField, and the side rail's controls are ChartRail, both shared with Swarm.
+import { useMemo } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { Select } from "../components/ui/Select";
-import { FilterBar, summarize } from "../components/ui/FilterBar";
 import { Segmented } from "../components/team/Segmented";
-import { ScoringControl } from "../components/ScoringControl";
-import { TimeframeFilter, formatWeeks } from "../components/TimeframeFilter";
 import { ExportButton } from "../components/ExportButton";
 import { ExportImageButton } from "../components/explore/ExportImageButton";
 import { ChartTooltip, TipCard, useChartTooltip } from "../components/explore/ChartTooltip";
-import { ChartState, Chips, ExploreHeader, Field, Headshot, PlayerLine, Toggle } from "../components/explore/common";
-import { ScatterPlot } from "../components/explore/ScatterPlot";
-import { SCATTER_POSITIONS, SCATTER_PRESETS, scatterPreset } from "../constants/scatters";
-import { useHeadshots } from "../hooks/useExplore";
-import { useIntelligence } from "../hooks/useInsight";
-import { useLeague } from "../hooks/useLeague";
+import {
+  EXPORT_ZOOM, MarksField, PercentileLegend, PositionField, RailFilters, chartHeight, clickNote, exportSize, fieldSummary,
+  positionRule, weeksLabel,
+} from "../components/explore/ChartRail";
+import { ChartState, ExploreHeader, Foot, PlayerLine } from "../components/explore/common";
+import { HighlightPanel } from "../components/explore/HighlightPanel";
+import { ScatterChart } from "../components/explore/ScatterChart";
+import { SCATTER_POSITIONS, SCATTER_PRESETS, midSentence, scatterPreset, scatterStat, scatterStatIds, scatterTitle } from "../constants/scatters";
+import { DEFAULT_HIGHLIGHTS, MAX_HIGHLIGHTS, SCORING_SWARMS } from "../constants/swarms";
+import { scoringLabel } from "../constants/scoring";
+import { useElementWidth } from "../hooks/useElementWidth";
+import { useMediaQuery, usePhone } from "../hooks/useMediaQuery";
 import { useMetrics } from "../hooks/useMetrics";
+import { usePlayerField } from "../hooks/usePlayerField";
 import { useScoring } from "../hooks/useScoring";
 import { useSeasons } from "../hooks/useSeasons";
 import { useUrlState } from "../hooks/useUrlState";
-import { usePhone } from "../hooks/useMediaQuery";
-import { formatStat } from "../utils/format";
-import { scoringLabel } from "../constants/scoring";
 import { percentileColor } from "../utils/explore";
+import { isMetricAvailable, unavailableReason } from "../utils/availability";
+import { formatSigned, formatStat } from "../utils/format";
+import { isAsIf } from "../utils/qualifiers";
+import { outliers } from "../utils/scatter";
 
-const CAPS = [
-  { value: "25", label: "Top 25" },
-  { value: "50", label: "Top 50" },
-  { value: "100", label: "Top 100" },
-  { value: "all", label: "Every qualified player" },
-];
+const COMPARE_MAX = 5;
+const present = (value) => value !== null && value !== undefined;
 
 export function ScatterView({ board }) {
   const phone = usePhone();
+  const rail = useMediaQuery("(min-width: 1024px)");
+  const navigate = useNavigate();
   const { seasonOptions, currentSeason } = useSeasons();
   const [position, setPosition] = useUrlState("pos", "WR", SCATTER_POSITIONS);
-  const [presetId, setPresetId] = useUrlState("q", SCATTER_PRESETS[position][0].id);
+  const [presetId, setPresetId] = useUrlState("q", SCATTER_PRESETS[position][0].id, SCATTER_PRESETS[position].map((entry) => entry.id));
   const [season, setSeason] = useUrlState("season", String(currentSeason));
   const [weeks, setWeeks] = useUrlState("weeks", "");
-  const [cap, setCap] = useUrlState("players", "50", CAPS.map((option) => option.value));
-  const [display, setDisplay] = useUrlState("display", "heads", ["heads", "dots"]);
-  const [namesOff, setNamesOff] = useUrlState("names", "", ["off"]);
+  const [marks, setMarks] = useUrlState("marks", "dots", ["dots", "heads"]);
   const [view, setView] = useUrlState("view", "chart", ["chart", "table"]);
-  const [pinned, setPinned] = useUrlState("pin", "");
-  const [find, setFind] = useState("");
   const [scoring, setScoring] = useScoring();
-  const [league] = useLeague();
   const { metrics } = useMetrics();
   const tip = useChartTooltip();
+  const [chartRef, chartWidth] = useElementWidth();
 
   const preset = scatterPreset(position, presetId);
-  const axisIds = [preset.x, preset.y, ...(preset.size ? [preset.size] : [])];
-  const params = useMemo(() => ({
-    season: Number(season),
-    ...(weeks ? { weeks } : {}),
-    season_type: "REG",
-    positions: position,
-    metric: "fantasy_points",
-    order: "desc",
-    scoring,
-    league,
-    limit: 200,
-    percentiles: axisIds.join(","),
-    // Qualified means the position's minimum per team game too, as on the leaderboards:
-    // a part-timer's rate is the outlier a scatter is worst at.
-    require_minimum: true,
-  }), [season, weeks, position, scoring, league, axisIds.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
-  const { data, isLoading, isError, isPlaceholderData } = useIntelligence(params);
+  const title = scatterTitle(preset);
+  const axisIds = useMemo(() => [preset.x, preset.y, ...(preset.size ? [preset.size] : [])], [preset]);
 
-  const pool = useMemo(
-    () => (data?.data ?? []).filter((row) => row[preset.x] !== null && row[preset.x] !== undefined && row[preset.y] !== null && row[preset.y] !== undefined),
-    [data, preset.x, preset.y],
-  );
-  const shownRows = cap === "all" ? pool : pool.slice(0, Number(cap));
-  const headshots = useHeadshots(shownRows.map((row) => row.player_id));
-  const points = useMemo(() => shownRows.map((row, index) => ({
-    id: row.player_id,
-    name: row.name,
-    position: row.position,
-    team: row.team_abbreviation,
-    games: row.games_played,
-    headshot_url: headshots[row.player_id],
-    x: row[preset.x],
-    y: row[preset.y],
-    z: preset.size ? row[preset.size] : null,
-    rank: index + 1,
-    percentiles: row.percentiles ?? {},
-  })), [shownRows, headshots, preset]); // eslint-disable-line react-hooks/exhaustive-deps
+  const field = usePlayerField({ position, season, weeks, scoring, statIds: scatterStatIds(position) });
+  const { data, pool, players, person, highlights, qualifiedOnly, isLoading, isError, isPlaceholderData } = field;
+  const highlighted = highlights.ids;
 
-  const needle = find.trim().toLowerCase();
-  const lit = useMemo(() => {
-    const ids = new Set(needle.length >= 2 ? points.filter((point) => point.name.toLowerCase().includes(needle)).map((point) => point.id) : []);
-    if (pinned && ids.size) ids.add(pinned);
-    return ids;
-  }, [points, needle, pinned]);
+  // Everyone in the window the chip allows who has both stats, most fantasy points first.
+  const points = useMemo(() => pool
+    .filter((row) => present(row[preset.x]) && present(row[preset.y]))
+    .map((row, index) => ({
+      ...person(row),
+      position: row.position,
+      rank: index + 1,
+      x: row[preset.x],
+      y: row[preset.y],
+      size: preset.size ? row[preset.size] ?? null : null,
+      percentiles: {
+        x: row.percentiles?.[preset.x] ?? null,
+        y: row.percentiles?.[preset.y] ?? null,
+        size: preset.size ? row.percentiles?.[preset.size] ?? null : null,
+      },
+      asIf: axisIds.filter((id) => isAsIf(row, id)),
+      open: isAsIf(row, preset.x) || isAsIf(row, preset.y),
+    })), [pool, preset, axisIds, person]);
+  const byId = useMemo(() => Object.fromEntries(points.map((point) => [point.id, point])), [points]);
 
-  const xMetric = metrics[preset.x];
-  const yMetric = metrics[preset.y];
-  const sizeMetric = preset.size ? metrics[preset.size] : null;
-  const label = (id) => metrics[id]?.label ?? id;
-  const when = `${season} · ${weeks ? formatWeeks(weeks.split(",").map(Number)) : "Full season"}`;
-  const pin = points.find((point) => point.id === pinned);
+  // A charted stat not loaded for the weeks picked reads the same for everyone (Pro Football
+  // Reference's arrive on Wednesday): that is no data, not a scatter.
+  const flatAxis = ["x", "y"].find((key) => points.length > 2 && points.every((point) => point[key] === points[0][key]));
+  const drawable = points.length > 0 && !flatAxis;
 
+  const statOf = (id) => {
+    const { name, signed, whole } = scatterStat(id);
+    const format = metrics[id]?.format;
+    return {
+      id, label: name, whole, axisFormat: format, short: metrics[id]?.short ?? name,
+      format: (value) => (signed ? formatSigned(value, format) : formatStat(value, format)),
+    };
+  };
+  const xStat = statOf(preset.x);
+  const yStat = statOf(preset.y);
+  const sizeStat = preset.size ? statOf(preset.size) : null;
+  const stats = [["x", xStat], ["y", yStat], ...(sizeStat ? [["size", sizeStat]] : [])];
+
+  const topIn = (key) => [...points].filter((point) => !point.open)
+    .sort((a, b) => b[key] - a[key]).slice(0, DEFAULT_HIGHLIGHTS).map((point) => point.id);
+  const furthest = () => outliers(points.filter((point) => !point.open), preset.identity, DEFAULT_HIGHLIGHTS).map((point) => point.id);
+  const entries = highlighted.map((id) => ({ id, point: byId[id] ?? null, name: byId[id]?.name ?? players[id]?.name ?? "" }));
+  const onChart = entries.filter((entry) => entry.point);
+
+  const pickPosition = (next) => {
+    setPosition(next);
+    setPresetId("");
+    highlights.reset();
+  };
+
+  const cell = (point, key, stat) => ({
+    id: key, text: stat.format(point[key]), percentile: point.percentiles[key], open: point.asIf.includes(stat.id),
+  });
   const tipFor = (point) => (
     <TipCard
       player={point}
-      sub={`${point.position} · ${point.team} · ${point.games} games`}
-      rows={axisIds.map((id) => [label(id), formatStat(point[id === preset.x ? "x" : id === preset.y ? "y" : "z"], metrics[id]?.format), point.percentiles[id] ?? null])}
-      note={`Percentile among ${position}s${weeks ? " in these weeks" : ""}, right. Click to pin.`}
+      sub={`${position} · ${point.team} · ${point.games} game${point.games === 1 ? "" : "s"}`}
+      rows={stats.map(([key, stat]) => [stat.label, stat.format(point[key]), point.percentiles[key], point.asIf.includes(stat.id)])}
+      note={clickNote(highlights, point.id)}
     />
   );
 
-  const plot = (forExport = false) => (
-    <ScatterPlot
-      compact={phone && !forExport}
+  const noun = `${qualifiedOnly ? "qualified " : ""}${position}${points.length === 1 ? "" : "s"}`;
+  const counted = `${points.length} ${noun}`;
+  const subtitle = `${counted} · ${season} · ${weeksLabel(weeks)}`;
+  // The image has no line under the chart, so its subtitle says what the page's line does.
+  const imageSubtitle = [
+    subtitle,
+    axisIds.some((id) => SCORING_SWARMS.has(id)) && scoringLabel(scoring),
+    sizeStat && `Sized by ${midSentence(sizeStat.label)}`,
+  ].filter(Boolean).join(" · ");
+  const chart = (size, extra = {}) => (
+    <ScatterChart
       points={points}
-      xMetric={xMetric}
-      yMetric={yMetric}
-      sizeMetric={sizeMetric}
+      xStat={xStat}
+      yStat={yStat}
       identity={preset.identity}
       corners={preset.corners}
-      display={display}
-      labels={forExport || !namesOff || display === "dots"}
-      always={pinned ? [pinned] : []}
-      lit={forExport ? null : lit}
-      tip={forExport ? undefined : tip}
-      tipFor={tipFor}
-      onPick={forExport ? undefined : (point) => setPinned(pinned === point.id ? "" : point.id)}
+      heads={marks === "heads"}
+      highlighted={highlighted}
+      label={`${title}, ${counted}`}
+      {...size}
+      {...extra}
     />
   );
+  const exportChart = ({ room } = {}) => chart(exportSize(room));
+  const height = chartHeight(chartWidth, phone);
+  const missingStat = flatAxis === "y" || (pool.length > 0 && pool.every((row) => !present(row[preset.y]))) ? yStat : xStat;
 
-  const pickPosition = (value) => {
-    setPosition(value);
-    setPresetId(SCATTER_PRESETS[value][0].id);
-    setPinned("");
-  };
+  const highlightPanel = (
+    <HighlightPanel
+      entries={entries}
+      candidates={points.filter((point) => !highlighted.includes(point.id))}
+      cells={(point) => [cell(point, "x", xStat), cell(point, "y", yStat)]}
+      headings={[xStat.short, yStat.short]}
+      position={position}
+      what="scatter"
+      max={MAX_HIGHLIGHTS}
+      onAdd={highlights.add}
+      onRemove={highlights.remove}
+      linkTo={(id) => `/players/${id}`}
+      shortcuts={[
+        { label: `Top 5 in ${xStat.label}`, onClick: () => highlights.set(topIn("x")) },
+        { label: `Top 5 in ${yStat.label}`, onClick: () => highlights.set(topIn("y")) },
+        { label: "Top 5 fantasy scorers", onClick: highlights.reset },
+        { label: "Top 5 outliers", onClick: () => highlights.set(furthest()) },
+        ...(onChart.length > 1 && onChart.length <= COMPARE_MAX
+          ? [{ label: "Compare them", onClick: () => navigate(`/players/compare?players=${onChart.map(({ id }) => `${id}:${season}`).join(",")}`) }]
+          : []),
+        { label: "Clear", onClick: highlights.clear },
+      ]}
+    />
+  );
 
   return (
     <div className="space-y-4">
       <ExploreHeader title={board.title} description={board.description} />
 
-      {/* On a phone the position stays out of the fold: it decides which questions exist. */}
-      <FilterBar
-        className="flex flex-wrap items-end gap-3 p-4"
-        summary={summarize(when, CAPS.find((entry) => entry.value === cap)?.label, scoringLabel(scoring))}
-        footer={
-          <div className="flex items-center gap-3 border-t border-line px-4 py-2.5 md:hidden">
-            <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-faint">Position</span>
-            <Segmented label="Position" value={position} onChange={pickPosition}
-              options={SCATTER_POSITIONS.map((value) => ({ value, label: value }))} />
-          </div>
-        }
-      >
-        <div className="max-md:hidden">
-          <Field label="Position">
-            <Segmented label="Position" value={position} onChange={pickPosition}
-              options={SCATTER_POSITIONS.map((value) => ({ value, label: value }))} />
-          </Field>
-        </div>
-        <Select label="Season" value={season} onChange={(value) => { setSeason(value); setWeeks(""); setPinned(""); }} options={seasonOptions} />
-        <TimeframeFilter weeks={weeks} season={season} onChange={(value) => { setWeeks(value); setPinned(""); }} />
-        <Select label="Players" value={cap} onChange={setCap} options={CAPS} />
-        <ScoringControl scoring={scoring} onChange={setScoring} label="Scoring" bare />
-        <div className="ml-auto">
-          <ExportButton
-            filename={`second-level-scatter-${preset.id}-${season}`}
-            rows={points.map((point) => ({ rank: point.rank, name: point.name, position: point.position, team: point.team, games: point.games, x: point.x, y: point.y, z: point.z }))}
-            columns={[
-              { key: "rank", label: "Rank" }, { key: "name", label: "Player" }, { key: "position", label: "Position" },
-              { key: "team", label: "Team" }, { key: "games", label: "Games" }, { key: "x", label: label(preset.x) },
-              { key: "y", label: label(preset.y) }, ...(preset.size ? [{ key: "z", label: label(preset.size) }] : []),
-            ]}
-            context={[`Second Level: ${preset.question}`, `${position}s · ${when} · scoring: ${scoring}`]}
-          />
-        </div>
-      </FilterBar>
+      <div className="grid items-start gap-4 lg:grid-cols-[340px_minmax(0,1fr)]">
+        <div className="grid min-w-0 gap-4">
+          <RailFilters season={season} onSeason={(value) => { setSeason(value); setWeeks(""); }} seasonOptions={seasonOptions}
+            weeks={weeks} onWeeks={setWeeks} scoring={scoring} onScoring={setScoring} />
 
-      <div className="glass-card grid gap-2.5 px-4 py-3">
-        <Chips label="Questions" value={preset.id} onChange={(value) => { setPresetId(value); setPinned(""); }}
-          options={SCATTER_PRESETS[position].map((entry) => ({ value: entry.id, label: entry.label, hint: entry.question }))} />
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <Segmented label="Marks" value={display} onChange={setDisplay}
-            options={[{ value: "heads", label: "Headshots" }, { value: "dots", label: "Dots" }]} />
-          <Toggle checked={!namesOff} onChange={(checked) => setNamesOff(checked ? "" : "off")}>Name the outliers</Toggle>
+          <section className="glass-card grid grid-cols-[minmax(0,1fr)] gap-4 p-4" aria-label="Scatter options">
+            <PositionField position={position} onChange={pickPosition} positions={SCATTER_POSITIONS} />
+            <div className="grid [&_select]:w-full [&_select]:min-w-0">
+              <Select label="Scatter" value={preset.id} onChange={setPresetId}
+                options={SCATTER_PRESETS[position].map((entry) => {
+                  const missing = [entry.x, entry.y].find((id) => !isMetricAvailable(metrics[id], season));
+                  return { value: entry.id, label: entry.label, disabled: Boolean(missing), hint: (missing && unavailableReason(metrics[missing], season)) ?? undefined };
+                })} />
+            </div>
+            <MarksField marks={marks} onMarks={setMarks} qualifiedOnly={qualifiedOnly} onQualified={field.setQualifiedOnly}
+              rule={positionRule(data, position)} />
+            {rail && <div className="border-t border-line pt-4">{highlightPanel}</div>}
+          </section>
         </div>
+
+        <section className={`glass-card min-w-0 p-4 transition ${isPlaceholderData ? "opacity-70" : ""}`}>
+          <div className="mb-2 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+            <div className="min-w-0">
+              <h2 className="text-base font-semibold tracking-tight text-fg">{title}</h2>
+              <div className="stat-num mt-0.5 text-[11.5px] text-faint">{subtitle}</div>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              {!phone && <PercentileLegend />}
+              <Segmented label="View" value={view} onChange={setView}
+                options={[{ value: "chart", label: "Chart" }, { value: "table", label: "Table" }]} />
+              {view === "table" ? (
+                <ExportButton
+                  filename={`second-level-scatter-${preset.id}-${season}`}
+                  className="btn-ghost px-3 py-1.5 text-[13px] transition enabled:hover:!text-accent disabled:opacity-40"
+                  rows={points}
+                  columns={[
+                    { key: "rank", label: "Rank" }, { key: "name", label: "Player" }, { key: "position", label: "Position" },
+                    { key: "team", label: "Team" }, { key: "games", label: "Games" },
+                    ...stats.map(([key, stat]) => ({ key, label: stat.label })),
+                  ]}
+                  context={[`Second Level: ${title}`, `${subtitle} · scoring: ${scoring}`]}
+                />
+              ) : (
+                <ExportImageButton
+                  title={title}
+                  subtitle={imageSubtitle}
+                  render={exportChart}
+                  fitScale={EXPORT_ZOOM}
+                  watermark={false}
+                  disabled={!drawable}
+                />
+              )}
+            </div>
+          </div>
+
+          <div ref={chartRef}>
+            {isLoading || isError || !drawable ? (
+              <ChartState isLoading={isLoading} isError={isError} isEmpty={!drawable} height={560}
+                empty={unavailableReason(metrics[preset.x], season) ?? unavailableReason(metrics[preset.y], season)
+                  ?? (flatAxis || pool.length ? `${missingStat.label} isn't loaded for those weeks yet.` : `No ${noun} in those weeks yet.`)} />
+            ) : view === "table" ? (
+              <ScatterTable points={points} stats={stats} highlighted={highlighted} />
+            ) : chartWidth > 0 && chart({ width: chartWidth, height }, { compact: phone, tip, tipFor, onPick: (point) => highlights.toggle(point.id) })}
+          </div>
+
+          {data && drawable && (
+            <ScatterFoot who={fieldSummary({ data, pool, position, season, weeks, scoring, qualifiedOnly })} rule={positionRule(data, position)}
+              points={points} pool={pool} preset={preset} xStat={xStat} yStat={yStat} sizeStat={sizeStat} />
+          )}
+        </section>
+
+        {!rail && <section className="glass-card p-4">{highlightPanel}</section>}
       </div>
-
-      <section className={`glass-card p-4 transition ${isPlaceholderData ? "opacity-70" : ""}`}>
-        <div className="mb-2 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-          <div>
-            <h2 className="text-base font-semibold tracking-tight text-fg">{preset.question}</h2>
-            <div className="stat-num mt-0.5 text-[11.5px] text-faint">
-              {label(preset.x)} (x) · {label(preset.y)} (y){preset.size ? ` · size: ${label(preset.size)}` : ""}
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <input value={find} onChange={(event) => setFind(event.target.value)} list="scatter-names" placeholder="Highlight a player"
-              className="glass-input w-[190px] px-3 py-1.5 text-sm" />
-            <datalist id="scatter-names">{points.map((point) => <option key={point.id} value={point.name} />)}</datalist>
-            <Segmented label="View" value={view} onChange={setView}
-              options={[{ value: "chart", label: "Chart" }, { value: "table", label: "Table" }]} />
-            <ExportImageButton
-              title={preset.question}
-              subtitle={`${label(preset.x)} vs ${label(preset.y)} · ${cap === "all" ? `all ${pool.length}` : `top ${points.length}`} ${position}s by fantasy points · ${when}`}
-              render={() => plot(true)}
-              disabled={!points.length}
-            />
-          </div>
-        </div>
-
-        {pin && (
-          <div className="mb-2 flex flex-wrap items-center gap-2.5 rounded-xl border border-edge bg-surface-2 px-3 py-2 text-xs">
-            <Headshot url={pin.headshot_url} name={pin.name} size={30} ring={`var(--position-${pin.position.toLowerCase()})`} />
-            <div className="min-w-0 flex-1">
-              <b className="text-fg">{pin.name}</b> <span className="stat-num text-faint">{pin.position} · {pin.team}</span>
-              <div className="stat-num text-[11.5px] text-muted">
-                {metrics[preset.x]?.short ?? preset.x} {formatStat(pin.x, xMetric?.format)} · {metrics[preset.y]?.short ?? preset.y} {formatStat(pin.y, yMetric?.format)}
-                {preset.size ? ` · ${metrics[preset.size]?.short ?? preset.size} ${formatStat(pin.z, sizeMetric?.format)}` : ""}
-              </div>
-            </div>
-            <div className="flex gap-1.5">
-              <Link to={`/players/compare?players=${pin.id}:${season}`} className="btn-ghost px-3 py-1.5 text-xs hover:!text-accent">Add to Compare</Link>
-              <Link to={`/players/${pin.id}`} className="btn-ghost px-3 py-1.5 text-xs hover:!text-accent">Player page</Link>
-              <button type="button" onClick={() => setPinned("")} className="btn-ghost px-3 py-1.5 text-xs hover:!text-accent">Clear</button>
-            </div>
-          </div>
-        )}
-
-        {isLoading || isError || !points.length ? (
-          <ChartState isLoading={isLoading} isError={isError} isEmpty={!points.length} height={520}
-            empty="No qualified players in those weeks yet." />
-        ) : view === "chart" ? (
-          plot()
-        ) : (
-          <ScatterTable points={points} preset={preset} metrics={metrics} />
-        )}
-
-        {data && (
-          <p className="mt-2 text-[11px] text-faint">
-            {cap === "all" ? `All ${pool.length}` : `The ${points.length} with the most fantasy points of ${pool.length}`} qualified {position}s
-            ({data.min_games}+ games and {minimumRule(data.minimums?.[position] ?? MINIMUM_RULES[position])}), {when}. Percentiles are within the position.
-          </p>
-        )}
-      </section>
       <ChartTooltip tip={tip} />
     </div>
   );
 }
 
-/** The same points as a table, tall enough to read without the page scrolling under it. */
-function ScatterTable({ points, preset, metrics }) {
-  const rows = [...points].sort((a, b) => b.y - a.y);
-  const cell = (id, value, percentile) => (
-    <td className="px-2 py-1.5 text-right">
-      <span className="stat-num inline-flex flex-col items-end leading-tight">
-        {formatStat(value, metrics[id]?.format)}
-        <small className="text-[10px] font-semibold" style={{ color: percentileColor(percentile) }}>{percentile ?? ""}</small>
-      </span>
-    </td>
+/** The line under the chart: who is on it, in what window, and what its lines and colours are. */
+function ScatterFoot({ who, rule, points, pool, preset, xStat, yStat, sizeStat }) {
+  const missing = pool.length - points.length;
+  const tracked = [xStat, yStat].find((stat) => stat.id.startsWith("ngs_"));
+  return (
+    <Foot>
+      {who} The percentile is amongst their position.
+      {missing > 0 && (tracked
+        ? ` ${points.length} of them have Next Gen tracking for this chart.`
+        : ` ${missing} of them ${missing === 1 ? "is" : "are"} missing one of these stats.`)}
+      {sizeStat && ` Bigger means more ${midSentence(sizeStat.label)}.`}
+      {!preset.identity && ` Dashed lines are the median of the ${points.some((point) => point.open) ? "qualified " : ""}players shown.`}
+      {points.some((point) => point.open) && ` Open dots are below the minimum (${rule}) and show where they would rank if qualified.`}
+      {" "}Hover a player for their numbers; click to highlight.
+    </Foot>
   );
+}
+
+/** The same points as a table, tall enough to read without the page scrolling under it. */
+function ScatterTable({ points, stats, highlighted }) {
+  const rows = [...points].sort((a, b) => b.y - a.y);
   return (
     <div className="max-h-[min(80vh,920px)] overflow-auto">
       <table className="w-full min-w-[560px] border-collapse text-sm">
@@ -273,22 +285,27 @@ function ScatterTable({ points, preset, metrics }) {
             <th className="w-8 px-2 pb-2 text-left">#</th>
             <th className="px-2 pb-2 text-left">Player</th>
             <th className="px-2 pb-2 text-right">G</th>
-            <th className="px-2 pb-2 text-right">{metrics[preset.x]?.short ?? preset.x}</th>
-            <th className="px-2 pb-2 text-right text-fg">{metrics[preset.y]?.short ?? preset.y} ↓</th>
-            {preset.size && <th className="px-2 pb-2 text-right">{metrics[preset.size]?.short ?? preset.size}</th>}
+            {stats.map(([key, stat]) => (
+              <th key={key} className={`px-2 pb-2 text-right ${key === "y" ? "text-fg" : ""}`}>{stat.short}{key === "y" ? " ↓" : ""}</th>
+            ))}
           </tr>
         </thead>
         <tbody>
           {rows.map((point, index) => (
-            <tr key={point.id} className="border-t border-line">
+            <tr key={point.id} className={`border-t border-line ${highlighted.includes(point.id) ? "bg-surface-2" : ""}`}>
               <td className="stat-num px-2 py-1.5 text-xs text-faint">{index + 1}</td>
               <td className="px-2 py-1.5">
                 <Link to={`/players/${point.id}`} className="hover:text-accent"><PlayerLine player={point} size={24} /></Link>
               </td>
               <td className="stat-num px-2 py-1.5 text-right">{point.games}</td>
-              {cell(preset.x, point.x, point.percentiles[preset.x])}
-              {cell(preset.y, point.y, point.percentiles[preset.y])}
-              {preset.size && cell(preset.size, point.z, point.percentiles[preset.size])}
+              {stats.map(([key, stat]) => (
+                <td key={key} className="px-2 py-1.5 text-right">
+                  <span className="stat-num inline-flex flex-col items-end leading-tight">
+                    {stat.format(point[key])}
+                    <small className="text-[10px] font-semibold" style={{ color: percentileColor(point.percentiles[key]) }}>{point.percentiles[key] ?? ""}</small>
+                  </span>
+                </td>
+              ))}
             </tr>
           ))}
         </tbody>

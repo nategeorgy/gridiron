@@ -1597,6 +1597,14 @@ python ingest_stats.py --seasons 2020 2021 2022 2023 2024 2025
       are drawn into the chart and cannot be turned off**, on the page or in an export. The tweet
       kit's F9 is the same chart with any stat at any position and no cap on names. Frontend and
       kit only
+- [x] Scatter on the Swarm's layout (December 2026). Explore's Scatter has the same side rail (position,
+      a dropdown of its pre-canned charts, dots or headshots, the Qualified chip, up to ten highlighted
+      players, image export), dots in team colours on a plain background (a percentile gradient was tried
+      and dropped: a dot's place already says it), and the same two corner watermarks that cannot be
+      turned off. The pieces both pages use are
+      `hooks/usePlayerField.js` and `components/explore/ChartRail.jsx`; the geometry is `utils/scatter.js`.
+      The player page's and Player Comparison's scatters keep `ScatterPlot`. The tweet kit's F10 is the
+      same chart, from the site's charts or any two stats at any position. Frontend and kit only
 - [x] Deployed: Vercel (frontend) + Render (backend) + Supabase (database)
   - Frontend: https://secondlevel.app, served from `www.secondlevel.app` (the bare domain
     and the old https://gridiron-livid.vercel.app redirect there). The browser's origin is
@@ -2338,8 +2346,10 @@ python ingest_stats.py --seasons 2020 2021 2022 2023 2024 2025
   `chartRoot` in `components/explore/TargetField.jsx`): the `svg.chart` class's CSS width
   would override a nested SVG's placement. The URL and handle printed on every image
   are `constants/brand.js`
-- ⚠️ **`utils/swarm.js` and `constants/swarms.js` must stay import-free.** The tweet kit's
-  `build.py` inlines both, so the deck's swarm card and the Swarm page lay out from one file.
+- ⚠️ **`utils/swarm.js`, `constants/swarms.js` and `constants/scatters.js` must stay
+  import-free, and `utils/scatter.js` may import only from `./swarm.js`.** The tweet kit's
+  `build.py` inlines all four, so the deck's swarm and scatter cards (F9, F10) and the Explore
+  pages lay out from one file.
   And the swarm's watermarks stay where `placeWatermarks` puts them: each is pulled in from its
   corner far enough that cropping it out would cut off the best or worst player, which is the point
 - ⚠️ **`useLeague()` returns the spec string, not a league.** Anything that reads

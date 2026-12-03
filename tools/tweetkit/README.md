@@ -78,6 +78,8 @@ node render.mjs F3 --opt stat=rush_yds --opt pos=RB --opt per=game
 node render.mjs C12 --opt chart=wr-yprr --opt tf=last1
 node render.mjs F9 --opt pos=RB --opt stat=opportunity_share --opt size=wide --opt start=stat10
 node render.mjs F9 --opt pos=WR --opt stat=ngs_rec_separation --highlight "Puka Nacua,Ja'Marr Chase"
+node render.mjs F10 --opt pos=QB --opt chart=qb-cpoe --opt size=square
+node render.mjs F10 --opt pos=TE --opt x=route_participation --opt y=fantasy_ppg --opt start=outliers
 ```
 
 A player control (`who`, `vs`, `qb`) takes a name or an id. Timeframes are `season`, `last4`, `last3`,
@@ -247,7 +249,7 @@ points (`CARD_FLOOR`), so a starter who missed games, like A.J. Brown, can still
 
 ### F. League and Explore (no argument)
 
-None of these but F9 uses fantasy points. Each takes a timeframe: the season, the last 4, 3 or 2 weeks, or the newest week.
+None of these but F9 and F10 use fantasy points. Each takes a timeframe: the season, the last 4, 3 or 2 weeks, or the newest week.
 
 | Card | Name | Size | What it shows | Controls | Status |
 |---|---|---|---|---|---|
@@ -260,6 +262,7 @@ None of these but F9 uses fantasy points. Each takes a timeframe: the season, th
 | F7 | Target share ring | 1600x900 | A quarterback's targets as a ring split by receiver (coloured by position, faces on the slices, his face in the middle), beside every receiver's share bar, yards, touchdowns and EPA per target | Quarterback, timeframe, receivers | Added Nov 13, no fantasy |
 | F8 | Lineup cards | 1600x900 | The quarterback and his top six receivers as cards in the team's colours: share of targets, the line, a 4x3 heat grid of where each is targeted (deep at the top, left to right as he sees it), aDOT and EPA per target | Quarterback, timeframe | Added Nov 13, no fantasy |
 | F9 | Player swarm | 1200x1500 or 1600x900 | The Explore tab's Swarm: everyone at a position on one stat, the height his number, the background the percentile of it, dots in team colours and the named players as faces with their number and percentile. Any stat at any position (every registry stat but the VORP family), and as many names as you like. The two corner watermarks are part of the chart | Position, stat, timeframe, qualified or everyone, dots or headshots, size, who it starts with, highlighted | Added Nov 30 |
+| F10 | Player scatter | 1600x900 or 1200x1200 | The Explore tab's Scatter: everyone at a position between two stats on a plain plot, dots in team colours, the medians dashed (or the diagonal on expected vs actual), the site's corner captions, and the named players as faces with both numbers in their percentile colours. One of the site's charts (`constants/scatters.js`) or any two stats at any position, and as many names as you like. The two corner watermarks are part of the chart | Position, chart, across, up, timeframe, qualified or everyone, dots or headshots, size, who it starts with, highlighted | Added Dec 2 |
 
 ## Rules the cards follow
 
@@ -313,6 +316,7 @@ None of these but F9 uses fantasy points. Each takes a timeframe: the season, th
 | `build.py` | Inlines the brand mark (from `components/Brand.jsx`), the fonts, data and `src/` into `index.html` and `preview.html`, and writes the images to `img.js` and the swarm's stats to `swarm.js` beside them |
 | `src/core.js` | Frame, text, faces, logos, chips, grouped tiles, the shared scatter plot, team colours, formats |
 | `src/swarm.js` | F9. The geometry and the site's own swarms are `frontend/src/utils/swarm.js` and `constants/swarms.js`, which `build.py` inlines (so both must stay import-free); this file draws them and reads `window.KIT_SWARM` from the built `swarm.js` |
+| `src/playerscatter.js` | F10. The geometry and the site's charts are `frontend/src/utils/scatter.js` and `constants/scatters.js`, which `build.py` inlines (`scatters.js` import-free, `scatter.js` importing only from `swarm.js`); its numbers are F9's `window.KIT_SWARM`. The older C10 to C13 in `weekly.js` are separate and keep their look |
 | `src/recap.js`, `preview.js`, `weekly.js`, `player.js`, `playerpage.js`, `pizza.js`, `trio.js`, `team.js`, `explore.js` | One function per card, each returning an SVG string. `explore.js` also holds the timeframe windows and the network and target sums |
 | `src/app.js` | The page: pickers, each card's controls (`GROUPS`), theme, Save PNG and Copy image, the lightbox, and the solo mode `render.mjs` uses (`?card=C8&theme=dark&opt.pos=RB&hl=...`) |
 | `render.mjs` | Headless Chrome over its DevTools protocol: one PNG per card and theme, and warns about text outside the card |

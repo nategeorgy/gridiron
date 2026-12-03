@@ -8,35 +8,18 @@
 // The two watermarks are part of the chart, not of the export: a screenshot of the page
 // carries them too. There is no option to leave them out.
 import { useMemo } from "react";
-import { MARK_ASPECT, MARK_PATHS } from "../Brand";
-import { SITE_URL } from "../../constants/brand";
 import { useThemeName } from "../../hooks/useThemeName";
 import { lastName } from "../../utils/explore";
 import { ordinal } from "../../utils/format";
 import { percentileColor, percentileInk } from "../../utils/percentileScale";
 import { swarmLayout, swarmNames, teamPaint, tickLabel, washStrength } from "../../utils/swarm";
 import { hoverProps } from "./ChartTooltip";
+import { ChartWatermark } from "./ChartWatermark";
 import { ClipDef, SvgHeadshot, useClipId } from "./SvgHeadshot";
 
 const HALO = { paintOrder: "stroke", stroke: "var(--surface-solid)", strokeWidth: 3.5, strokeLinejoin: "round" };
 // Rough advance widths, for keeping a watermark off a name: exact would need the DOM.
 const NAME_EM = 0.6;
-
-function Watermark({ place, compact }) {
-  const height = compact ? 12 : 17;
-  const markWidth = height * MARK_ASPECT;
-  return (
-    <g transform={`translate(${place.x.toFixed(1)},${place.y.toFixed(1)})`} opacity="0.6" pointerEvents="none">
-      <g transform={`scale(${(height / 620.36).toFixed(5)})`}>
-        <path d={MARK_PATHS.ink} fillRule="evenodd" style={{ fill: "var(--fg)" }} />
-        <path d={MARK_PATHS.accent} fillRule="evenodd" style={{ fill: "var(--accent)" }} />
-      </g>
-      <text x={markWidth + (compact ? 5 : 7)} y={height * 0.78} style={{ fontSize: compact ? 9.5 : 12.5, fontWeight: 600, fill: "var(--fg)" }}>
-        {SITE_URL}
-      </text>
-    </g>
-  );
-}
 
 /**
  * @param points  [{ id, name, team, color, color2, headshot_url, value, percentile, open }]
@@ -132,8 +115,8 @@ export function SwarmChart({
           style={{ stroke: "var(--plot-rule)", strokeWidth: 1, strokeDasharray: "4 5" }} />
       )}
 
-      <Watermark place={watermarks.top} compact={compact} />
-      <Watermark place={watermarks.bottom} compact={compact} />
+      <ChartWatermark place={watermarks.top} compact={compact} />
+      <ChartWatermark place={watermarks.bottom} compact={compact} />
 
       {nodes.filter((node) => !node.big).map((node) => {
         const { point } = node;
