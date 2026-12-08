@@ -22,7 +22,7 @@ export const SIGNALS_SEASON = 2026;
  * included; a pair the reader picks gets the whole season again.
  */
 export const FEATURED_MATCHUP = {
-  players: ["00-0038124", "00-0040667"], // Christian Watson, Matthew Golden
+  players: ["00-0038543", "00-0036358"], // Jaxon Smith-Njigba, CeeDee Lamb
   caption: `${SIGNALS_SEASON} season`,
 };
 
@@ -36,7 +36,7 @@ export const FEATURED_MATCHUP = {
  * Preview until November 2026, when the Shootout Meter took its place.)
  */
 export const FEATURED_GAMES = {
-  recap: "2026_09_CIN_ATL", // Bengals 34 at Falcons 17
+  recap: "2026_13_PHI_ARI", // Eagles 38 at Cardinals 39
 };
 
 /**
@@ -48,9 +48,10 @@ export const FEATURED_GAMES = {
 export const HIGHLIGHTED_VIZ = {
   kind: "network",
   season: 2026,
-  // The season so far. Name `weeks` (e.g. "4") to feature a single week instead.
-  passerId: "00-0039918", // Caleb Williams
-  team: "CHI",
+  // One week. Leave `weeks` out to feature the season so far instead.
+  weeks: "13",
+  passerId: "00-0029604", // Kirk Cousins: 19 of his 39 targets to Justin Jefferson
+  team: "MIN",
 };
 
 /**
@@ -66,36 +67,36 @@ export const HIGHLIGHTED_VIZ = {
  */
 export const RECORD_BOOK = {
   season: 2026,
-  week: 9,
+  week: 13,
   entries: [
     {
-      // 73, a record by 12: Zach Ertz had 61 in 2018, Dallas Clark (2009) and T.J. Hockenson
-      // (2023) 60. His 94 targets are a record too, 10 clear of Ertz.
+      // 1,377 yards, fourth through Week 13 since 2009 behind Tyreek Hill's 1,481 (2023),
+      // Calvin Johnson's 1,428 (2012) and Hill's 1,379 (2022). CeeDee Lamb is sixth with 1,341.
       kind: "leaders",
-      playerId: "00-0037744", // Trey McBride
-      title: "Most catches by a tight end through Week 9",
-      stat: "receptions",
+      playerId: "00-0038543", // Jaxon Smith-Njigba
+      title: "Most receiving yards by a receiver through Week 13",
+      stat: "receiving_yards",
       format: 0,
-      query: { grain: "seasons", positions: "TE", last_week: 9, where: "receptions::", sort: "receptions", order: "desc", limit: 3 },
+      query: { grain: "seasons", positions: "WR", last_week: 13, where: "receiving_yards::", sort: "receiving_yards", order: "desc", limit: 6 },
     },
     {
-      // 384 yards and 5 touchdowns on 21 of 35 against the Chargers. The others are Drew
-      // Brees (Week 12, 2009), Andrew Luck (Week 13, 2014) and Mitchell Trubisky (Week 4,
-      // 2018). At 380+ yards it is the only one, which the card would print as "One of 1".
+      // 23 targets (12 catches, 172 yards) at Cleveland. Eight games since 2009 reach 23,
+      // and two are Chase's: he had 23 against Pittsburgh in Week 7 of 2025. Brandon
+      // Marshall's 28 (2009) is the most. Puka Nacua's 24 in Week 5 is the other this season.
       kind: "count",
-      playerId: "00-0039163", // C.J. Stroud
-      title: "350+ passing yards and 5+ touchdown passes on 21 or fewer completions",
-      query: { grain: "games", positions: "QB", where: "passing_yards:350:,passing_tds:5:,completions::21,attempts::", sort: "passing_yards", order: "desc", limit: 50 },
-      line: (row) => `${row.completions} of ${row.attempts}, ${row.passing_yards} yds, ${row.passing_tds} TD`,
+      playerId: "00-0036900", // Ja'Marr Chase
+      title: "23+ targets in a game",
+      query: { grain: "games", positions: "RB,WR,TE", where: "targets:23:,receptions::,receiving_yards::", sort: "targets", order: "desc", limit: 50 },
+      line: (row) => `${row.targets} targets, ${row.receptions} rec, ${row.receiving_yards} yds`,
     },
     {
-      // 21 carries for 31 yards against Philadelphia. The fewest yards of the eight are
-      // Chris Ivory's 26 on 23 carries and Mike Gillislee's 28 on 24, both in 2015.
+      // 2 catches, 114 yards, 2 touchdowns against Philadelphia. The others are Pierre
+      // Garcon (2011), Tavon Austin (2013) and Ted Ginn (2015).
       kind: "count",
-      playerId: "00-0035250", // Devin Singletary
-      title: "21+ carries and 31 or fewer rushing yards",
-      query: { grain: "games", positions: "RB", where: "carries:21:,rushing_yards::31", sort: "carries", order: "desc", limit: 50 },
-      line: (row) => `${row.carries} carries, ${row.rushing_yards} yds`,
+      playerId: "00-0041070", // Reggie Virgil
+      title: "110+ receiving yards and 2+ touchdowns on 2 or fewer catches",
+      query: { grain: "games", positions: "RB,WR,TE", where: "receptions::2,receiving_yards:110:,receiving_tds:2:", sort: "receiving_yards", order: "desc", limit: 50 },
+      line: (row) => `${row.receptions} rec, ${row.receiving_yards} yds, ${row.receiving_tds} TD`,
     },
   ],
 };
