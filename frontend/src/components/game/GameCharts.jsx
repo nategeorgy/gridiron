@@ -10,7 +10,7 @@ import { ordinal } from "../../utils/format";
 import { formatTeamStat } from "../../utils/teamStats";
 import { teamText } from "./colors";
 
-const MONO = "'JetBrains Mono', ui-monospace, monospace";
+const MONO = "'Geist Mono', ui-monospace, monospace";
 const lin = (d0, d1, r0, r1) => (v) => r0 + ((v - d0) / (d1 - d0 || 1)) * (r1 - r0);
 const path = (points) => points.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join("");
 const periodLabel = (quarter, periods) => (quarter >= 5 ? (periods > 5 ? `OT${quarter - 4}` : "OT") : `Q${quarter}`);

@@ -3,40 +3,36 @@
 @tailwind utilities;
 
 /* =========================================================================
-   Liquid Glass theme system.
-   Two themes — dark (default, "smoked graphite") and light ("clear") — driven
-   entirely by CSS custom properties. Components read the tokens below (or the
-   .glass-* classes) so a single `data-theme` swap on <html> re-skins the app.
-   See docs/design/ui-theme-liquid-glass.md.
+   Mix theme system (December 2026; it replaced Liquid Glass).
+   Solid cards with a hairline border on a near-black or near-white page, zinc
+   greys, Geist type. Two themes, dark (default) and light, driven entirely by
+   CSS custom properties. Components read the tokens below (or the .glass-*
+   classes, which kept their names) so one `data-theme` swap on <html> re-skins
+   the app. Only the neutrals and the shapes changed from Liquid Glass: every
+   colour that carries meaning (accent, pos/neg, percentile scale, series,
+   positions) is the one that was validated before. See docs/design/ui-theme-mix.md.
    ========================================================================= */
 @layer base {
   /* --- Dark (default) --- */
   :root {
     color-scheme: dark;
-    --bg: #0a0a0c;
-    /* The colorful "environment" the frosted glass refracts. Fixed to the
-       viewport (see body) so cards blur a stable backdrop as the page scrolls. */
-    --env:
-      radial-gradient(40% 50% at 16% 18%, rgba(96, 116, 158, 0.30), transparent 62%),
-      radial-gradient(44% 52% at 84% 22%, rgba(120, 96, 150, 0.24), transparent 62%),
-      radial-gradient(48% 56% at 78% 90%, rgba(80, 120, 140, 0.20), transparent 64%),
-      linear-gradient(140deg, #15161b, #0a0a0c);
+    --bg: #08080a;
+    /* A faint green glow at the top of the page, which scrolls away with it (see body). */
+    --env: radial-gradient(70% 420px at 50% -120px, color-mix(in srgb, var(--accent) 9%, transparent), transparent 75%);
 
-    --surface: rgba(44, 46, 54, 0.55);   /* frosted card fill */
-    --surface-2: rgba(74, 76, 86, 0.45); /* raised / hover fill */
-    --surface-solid: #16171c;            /* opaque popovers (dropdowns, menus) */
+    --surface: #0e0e11;        /* card fill */
+    --surface-2: #17171b;      /* raised / hover fill, and the inside of a control */
+    --surface-solid: #111114;  /* popovers (dropdowns, menus) */
     /* A table column pinned while the rest scrolls under it (phones). Opaque, or the
-       scrolled cells show through, and close to what a glass card composites to over
-       the environment, so the pinned column reads as part of the card. */
-    --surface-pinned: #1f2028;
-    --border: rgba(255, 255, 255, 0.14); /* glass edge */
-    --border-strong: rgba(255, 255, 255, 0.24);
-    --divider: rgba(255, 255, 255, 0.08);/* table/row hairlines */
-    --edge: rgba(255, 255, 255, 0.55);   /* top specular highlight */
+       scrolled cells show through, and the card's own fill, so it reads as the card. */
+    --surface-pinned: #0e0e11;
+    --border: #1f1f24;         /* card and control edge */
+    --border-strong: #2c2c33;
+    --divider: #1c1c21;        /* table/row hairlines */
 
-    --fg: #f2f3f6;
-    --muted: #a8acb6;
-    --faint: #71757f;
+    --fg: #fafafa;
+    --muted: #a1a1aa;
+    --faint: #71717a;
 
     --accent: #00e389;        /* Second Level electric green, kept as the brand */
     --accent-strong: #2dffa6;
@@ -117,33 +113,27 @@
        so one value serves both themes: the light theme inherits it. */
     --turf: #1d7a4c;
 
-    --shadow: 0 20px 55px -22px rgba(0, 0, 0, 0.7);
-    --radius: 20px;
-    --blur: 24px;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    --radius: 14px;
   }
 
   /* --- Light ("Clear") --- */
   :root[data-theme="light"] {
     color-scheme: light;
-    --bg: #dde3ec;
-    --env:
-      radial-gradient(42% 52% at 16% 14%, rgba(188, 205, 232, 0.75), transparent 62%),
-      radial-gradient(44% 54% at 86% 22%, rgba(210, 214, 224, 0.80), transparent 62%),
-      radial-gradient(50% 58% at 78% 90%, rgba(196, 210, 230, 0.60), transparent 64%),
-      linear-gradient(135deg, #eef1f6, #dde3ec);
+    --bg: #fafafa;
+    --env: radial-gradient(70% 420px at 50% -120px, color-mix(in srgb, var(--accent) 8%, transparent), transparent 75%);
 
-    --surface: rgba(255, 255, 255, 0.55);
-    --surface-2: rgba(255, 255, 255, 0.72);
+    --surface: #ffffff;
+    --surface-2: #f4f4f5;
     --surface-solid: #ffffff;
-    --surface-pinned: #f3f5f8;
-    --border: rgba(255, 255, 255, 0.80);
-    --border-strong: rgba(255, 255, 255, 0.95);
-    --divider: rgba(20, 30, 50, 0.10);
-    --edge: rgba(255, 255, 255, 0.90);
+    --surface-pinned: #ffffff;
+    --border: #e4e4e7;
+    --border-strong: #d4d4d8;
+    --divider: #ececef;
 
-    --fg: #141821;
-    --muted: #4a5568;
-    --faint: #8a94a6;
+    --fg: #09090b;
+    --muted: #71717a;   /* 4.8:1 on the white card */
+    --faint: #8e8e98;
 
     --accent: #00b06a;        /* deeper green so it holds contrast on light */
     --accent-strong: #00925a;
@@ -199,9 +189,8 @@
     --depth2: color-mix(in srgb, var(--series-1) 78%, #0b1830);
     --depth3: color-mix(in srgb, var(--series-1) 48%, #0b1830);
 
-    --shadow: 0 18px 44px -22px rgba(20, 30, 60, 0.35);
-    --radius: 20px;
-    --blur: 20px;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    --radius: 14px;
   }
 
   body {
@@ -210,8 +199,8 @@
     color: var(--fg);
     background-color: var(--bg);
     background-image: var(--env);
-    background-attachment: fixed;
-    background-size: cover;
+    background-repeat: no-repeat;
+    background-size: 100% 640px;
   }
 
   /* iOS Safari zooms the page into any field set below 16px the moment it is focused,
@@ -236,28 +225,31 @@
 }
 
 /* =========================================================================
-   Liquid Glass component classes — the shared "material".
+   Shared surface classes. The names are Liquid Glass's (about 240 places use
+   them); the material is Mix's: solid, a hairline edge, 8px controls.
    ========================================================================= */
 @layer components {
+  /* `isolation` keeps each card its own stacking context, as the old frosted card
+     was (backdrop-filter made one), so a sticky table header inside a card still
+     cannot paint over the site header. */
   .glass-card {
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    -webkit-backdrop-filter: blur(var(--blur)) saturate(1.6);
-    backdrop-filter: blur(var(--blur)) saturate(1.6);
-    box-shadow: inset 0 1px 0 var(--edge), var(--shadow);
+    box-shadow: var(--shadow);
+    isolation: isolate;
   }
 
   .glass-header {
-    background: var(--surface);
-    -webkit-backdrop-filter: blur(var(--blur)) saturate(1.6);
-    backdrop-filter: blur(var(--blur)) saturate(1.6);
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--border);
   }
 
   .glass-pill {
-    border-radius: 999px;
-    background: var(--surface-2);
+    border-radius: 8px;
+    background: transparent;
     border: 1px solid var(--border);
     color: var(--muted);
   }
@@ -270,7 +262,7 @@
      Deliberately not `--accent-ink` (white on light), which would be the same
      low-contrast trap in the other direction on this hue. */
   .draft-pill {
-    border-radius: 999px;
+    border-radius: 8px;
     background: var(--surface-2);
     border: 1px solid var(--border);
     color: var(--accent);
@@ -287,13 +279,13 @@
     opacity: 0.4;
   }
 
+  /* The card's own fill rather than transparent: a field also sits on banners and
+     charts (the player page's season picker over the jersey number). */
   .glass-input {
     background: var(--surface);
     border: 1px solid var(--border);
     color: var(--fg);
-    border-radius: 12px;
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
+    border-radius: 8px;
   }
   .glass-input::placeholder {
     color: var(--faint);
@@ -307,16 +299,20 @@
   .glass-popover {
     background: var(--surface-solid);
     border: 1px solid var(--border);
-    border-radius: 14px;
-    box-shadow: var(--shadow);
+    border-radius: 12px;
+    box-shadow: 0 20px 50px -16px rgba(0, 0, 0, 0.35);
   }
 
+  /* The primary button: ink on the page colour (shadcn's default), so the green stays
+     for meaning (active, good, the brand) rather than for "press me". */
   .btn-accent {
-    border-radius: 999px;
-    background: var(--accent);
-    color: var(--accent-ink);
+    border-radius: 8px;
+    background: var(--fg);
+    color: var(--bg);
     font-weight: 700;
-    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5), 0 8px 20px -8px rgba(0, 0, 0, 0.4);
+  }
+  .btn-accent:hover {
+    background: color-mix(in srgb, var(--fg) 88%, var(--bg));
   }
 
   /* A solid accent button that holds contrast in both themes. `.btn-accent` inks with
@@ -324,7 +320,7 @@
      this near-black ink clears 4.5:1 on both themes' greens, so one ink serves both.
      Used by the leaderboard's Edit Columns "Done". */
   .btn-accent-solid {
-    border-radius: 999px;
+    border-radius: 8px;
     background: var(--accent);
     color: #04140c;
     font-weight: 700;
@@ -334,7 +330,7 @@
   }
 
   .btn-ghost {
-    border-radius: 999px;
+    border-radius: 8px;
     background: var(--surface-2);
     border: 1px solid var(--border);
     color: var(--fg);
@@ -469,7 +465,7 @@ svg.chart text {
 svg.chart .axis-t {
   fill: var(--faint);
   font-size: 10.5px;
-  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-family: "Geist Mono", ui-monospace, monospace;
 }
 svg.chart .axis-l {
   fill: var(--muted);
@@ -492,7 +488,7 @@ svg.chart .corner {
   font-weight: 500;
 }
 svg.chart .mono {
-  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-family: "Geist Mono", ui-monospace, monospace;
 }
 /* A hovered or found player on the scatter; everyone else steps back. */
 svg.chart .bubble {
@@ -512,4 +508,84 @@ svg.chart.is-focused .net-item:not(.is-lit) {
 }
 svg.chart .net-item {
   transition: opacity 0.12s;
+}
+
+/* ---- The home page (December 2026: Nate's round 3 layout, in Mix) -----------------------
+   One hover for every card you can open from the home page: it lifts 3px and its edge
+   turns faintly green. Nothing follows the cursor, which Nate passed on in round 3. */
+.home-lift {
+  transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.22s, border-color 0.22s;
+}
+.home-lift:hover,
+.home-lift:has(:focus-visible) {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+  box-shadow: 0 16px 36px -14px rgba(0, 0, 0, 0.9), 0 0 0 1px color-mix(in srgb, var(--accent) 10%, transparent);
+}
+:root[data-theme="light"] .home-lift:hover,
+:root[data-theme="light"] .home-lift:has(:focus-visible) {
+  box-shadow: 0 16px 36px -14px rgba(0, 0, 0, 0.2);
+}
+.home-lift .home-arrow {
+  transition: transform 0.2s, color 0.2s;
+}
+.home-lift:hover .home-arrow {
+  color: var(--accent);
+  transform: translate(2px, -2px);
+}
+
+/* The score ticker: two copies of the same strip, moved by half their width so the loop
+   has no seam. It stops under the pointer, and stands still for anyone who has asked for
+   less motion (then it scrolls by hand). */
+.home-marquee {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+}
+
+/* The search box's light: a short green arc running round its edge. */
+@property --home-beam-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.home-beam {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  background: conic-gradient(
+    from var(--home-beam-angle),
+    transparent 0 76%,
+    color-mix(in srgb, var(--accent) 30%, transparent) 84%,
+    var(--accent) 92%,
+    transparent 98%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: home-beam 5s linear infinite;
+}
+@keyframes home-beam {
+  to {
+    --home-beam-angle: 360deg;
+  }
+}
+
+/* The leaders rail scrolls sideways without a bar; the arrows beside its heading move it. */
+.home-rail {
+  scrollbar-width: none;
+}
+.home-rail::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-beam {
+    animation: none;
+  }
+  .home-lift,
+  .home-lift .home-arrow {
+    transition: none;
+  }
 }

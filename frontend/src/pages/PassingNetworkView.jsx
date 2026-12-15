@@ -350,7 +350,7 @@ function QuarterbackCard({ network, season, weeksLabel, teammates, versus, onVer
           <div className="flex flex-wrap gap-1.5">
             {teammates.map((mate) => (
               <button key={mate.player_id} type="button" onClick={() => onVersus(mate.player_id)}
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition ${
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs transition ${
                   versus === mate.player_id ? "text-fg" : "border-edge text-muted hover:text-fg"}`}
                 style={versus === mate.player_id ? { borderColor: "color-mix(in srgb, var(--accent) 55%, transparent)", background: "var(--surface-solid)" } : undefined}>
                 <Headshot url={mate.headshot_url} name={mate.name} size={20} />

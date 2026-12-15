@@ -1,61 +1,58 @@
-// Command Center: the app's home (rebuilt October 2026 as "Option C").
+// The home page (December 2026: Nate's round 3 layout in the Mix look, refined in rounds 7 and 8).
 //
-// Five bands, top to bottom (constants/homeLayout.js):
+// Eight sections, top to bottom (constants/homeLayout.js): a moving score ticker, "Find a
+// player", four leader cards under "Season leaders", the watchlist when signed in, the
+// week's leaders as headshot cards, Head to Head beside Weekly Finishes, the coming week's
+// preview (Matchups beside the Shootout Meter), and a card per Explore tool.
 //
-//   1. the week's scores as a ticker, then the Highlighted Viz of the Week, a large
-//      Explore chart;
-//   2. the featured game recap: targets and carries beside every possession;
-//   3. the season: the watchlist across the top when signed in, then the Rank Race
-//      (November 2026, replacing Floor and Ceiling) and Weekly Finishes beside a
-//      reader-picked Head to Head and the Record Book;
-//   4. the Week N Preview: the slate, then matchups by position beside the Shootout Meter
-//      (November 2026, replacing the featured game's tale of the tape).
-//
-// **No band ends with a gap under one column** (October 2026). Both columns stretch to
-// the taller one, and one card in each band (Every possession, Weekly Finishes, Matchups)
-// fills the difference with more of its own rows (`FillBox`).
+// Every request here is one another page already makes (the leaderboards' season rows, the
+// team leaderboard, the Player Dashboard's week leaders, the strength of schedule boards),
+// so whatever a reader opens from here is mostly a cache hit.
 //
 // **Two seasons are in play from January to September.** The fantasy cards describe the
-// last season *played*; the ticker and the week-ahead cards describe the schedule, which
-// runs a year ahead. Every card names its own season rather than the page claiming one.
-import { cloneElement, useMemo, useState } from "react";
+// last season *played*; the ticker and the preview describe the schedule, which runs a
+// year ahead. Every card names its own week rather than the page claiming one.
+import { useMemo, useState } from "react";
+import { MotionConfig } from "motion/react";
 
-import { useGame, useGameRecap, useScoreboard } from "../hooks/useGames";
+import { useScoreboard } from "../hooks/useGames";
 import { useIntelligence } from "../hooks/useInsight";
-import { useNetwork, usePlayersById } from "../hooks/useExplore";
+import { usePlayersById } from "../hooks/useExplore";
 import { usePlayerSeason } from "../hooks/usePlayer";
 import { useSos } from "../hooks/useDraftBoard";
+import { useUrlState } from "../hooks/useUrlState";
 import { useWeeklyFinishes } from "../hooks/useWeeklyFinishes";
-import { useRankRace } from "../hooks/useRankRace";
+import { useTrending } from "../hooks/useTrending";
+import { useWeekLeaders } from "../hooks/useWeekLeaders";
 import { useTeamsList } from "../hooks/useTeamStats";
 import { useAuth } from "../hooks/useAuth";
 import { useFavorites } from "../hooks/useAccount";
 import { useScoring } from "../hooks/useScoring";
-import { ScoringPill } from "../components/ScoringPill";
 import { useLeague } from "../hooks/useLeague";
 import { useMetrics } from "../hooks/useMetrics";
-import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useSeasons } from "../hooks/useSeasons";
-import { useUrlState } from "../hooks/useUrlState";
 import { scaledMinGames, weeksPlayed } from "../utils/qualify";
-import { FEATURED_GAMES, FEATURED_MATCHUP, HIGHLIGHTED_VIZ, RECORD_BOOK, SIGNALS_SEASON } from "../constants/signals";
-import { HOME_LAYOUT } from "../constants/homeLayout";
-import { shapeNetwork } from "../components/explore/NetworkChart";
-
-import { ScoreTicker } from "../components/home/ScoreTicker";
-import { HighlightedVizCard } from "../components/home/HighlightedVizCard";
-import { PossessionsCard, TargetsAndCarriesCard } from "../components/home/FeaturedGameCards";
-import { ShootoutMeterCard } from "../components/home/ShootoutMeterCard";
-import { RecordBookCard } from "../components/home/RecordBookCard";
-import { FINISH_FETCH, FINISH_POSITIONS, WeeklyFinishesCard } from "../components/home/WeeklyFinishesCard";
-import { HeadToHeadCard } from "../components/home/HeadToHeadCard";
+import { FEATURED_MATCHUP, SIGNALS_SEASON } from "../constants/signals";
 import { cardPercentileColumns, cardRankColumns } from "../constants/playerPage";
-import { RACE_LIMIT, RankRaceCard } from "../components/home/RankRaceCard";
+import { HOME_LAYOUT } from "../constants/homeLayout";
+
+import { ScoringPill } from "../components/ScoringPill";
+import { SectionHead } from "../components/home/HubParts";
+import { Band, Chapter } from "../components/home/primitives";
+import { ScoreMarquee } from "../components/home/ScoreMarquee";
+import { PlayerSearchHero } from "../components/home/PlayerSearchHero";
+import {
+  FantasyLeadersCard, ReceivingLeadersCard, RushingLeadersCard, TeamLeadersCard,
+} from "../components/home/LeaderCards";
+import { WeekLeadersRail } from "../components/home/WeekLeadersRail";
+import { HeadToHeadDuel } from "../components/home/HeadToHeadDuel";
+import { FinishesTracker } from "../components/home/FinishesTracker";
+import { FINISH_FETCH } from "../components/home/WeeklyFinishesCard";
 import { MATCHUP_POSITIONS, MatchupsCard } from "../components/home/MatchupsCard";
-import { SlateCard } from "../components/home/SlateCard";
-import { BandHeading } from "../components/home/BandHeading";
-import { dateParts } from "../components/schedule/kickoff";
+import { ShootoutLeaderboard } from "../components/home/ShootoutLeaderboard";
+import { ExploreTools } from "../components/home/ExploreTools";
 import { MyPlayersCard } from "../components/home/BoardCards";
+import { dateParts } from "../components/schedule/kickoff";
 
 // The same fixed-PPR fallback the leaderboard uses when the backend cannot score yet.
 const FANTASY_FALLBACK = { fantasy_points: "fantasy_points_ppr", fantasy_ppg: "fantasy_ppg_ppr" };
@@ -73,98 +70,81 @@ const MY_PLAYERS_PERCENTILES = [
   "rush_attempt_share",
 ].join(",");
 
+// The space above each section. The search's own padding separates it from the ticker
+// above and the leader cards below.
+const SECTION_GAP = { myPlayers: "mt-8", leaders: "mt-14", season: "mt-14", preview: "mt-14", explore: "mt-14" };
+
 const WEEKDAY_NAMES = { Sun: "Sunday", Mon: "Monday", Tue: "Tuesday", Wed: "Wednesday", Thu: "Thursday", Fri: "Friday", Sat: "Saturday" };
 
-/** "Thursday Oct 1 through Monday Oct 5 · No byes", the line under the preview heading. */
+/** "Thursday Dec 10 through Monday Dec 14. Byes: ...", the line under the preview heading. */
 function previewSub(games, teams) {
-  const dates = games.map((game) => game.game_date).filter(Boolean).sort();
+  const dates = (games ?? []).map((game) => game.game_date).filter(Boolean).sort();
   if (!dates.length) return "";
   const day = (iso) => {
     const parts = dateParts(iso);
     return `${WEEKDAY_NAMES[parts.dow]} ${parts.mon} ${parts.day}`;
   };
   const span = dates.length > 1 && dates[0] !== dates[dates.length - 1] ? `${day(dates[0])} through ${day(dates[dates.length - 1])}` : day(dates[0]);
-  // Byes need all 32 teams to subtract from, so they wait for the teams list.
   if (!teams?.length) return span;
   const playing = new Set(games.flatMap((game) => [game.home_abbreviation, game.away_abbreviation]));
   const byes = teams.map((team) => team.abbreviation).filter((abbreviation) => !playing.has(abbreviation)).sort();
-  return `${span} · ${byes.length ? `Byes: ${byes.join(", ")}` : "No byes"}`;
+  return `${span}. ${byes.length ? `Byes: ${byes.join(", ")}` : "No byes"}`;
 }
 
-/**
- * A featured game: the pick while it is one of `games` (the scoreboard's last or next
- * week), and otherwise the game `fallback` chooses from them.
- */
-function featuredGame(pick, games, fallback) {
-  if (!games?.length) return undefined;
-  if (games.some((game) => game.game_id === pick)) return pick;
-  return fallback(games)?.game_id;
-}
-const closestFinish = (games) =>
-  games.filter((game) => game.played).sort((a, b) => Math.abs(a.home_score - a.away_score) - Math.abs(b.home_score - b.away_score))[0];
+/** A player as the search box lists one. */
+const asPerson = (row, team) => ({
+  player_id: row.player_id,
+  name: row.name,
+  position: row.position,
+  team: team ?? row.team_abbreviation ?? row.team,
+  headshot_url: row.headshot_url,
+});
 
 export function Home() {
   const [scoring, setScoring] = useScoring();
   const [league] = useLeague();
   const { currentSeason: season } = useSeasons();
-  const { metrics, supportsScoring } = useMetrics();
+  const { supportsScoring } = useMetrics();
   const pointsKey = supportsScoring ? "fantasy_points" : FANTASY_FALLBACK.fantasy_points;
+  const ppgKey = supportsScoring ? "fantasy_ppg" : FANTASY_FALLBACK.fantasy_ppg;
 
-  const [finishPosition, setFinishPosition] = useState(FINISH_POSITIONS[1]);
-  const [racePosition, setRacePosition] = useState("WR");
-  // The two-column bands start here (homeLayout.js); below it every card is its natural height.
-  const twoColumns = useMediaQuery(`(min-width: ${HOME_LAYOUT.columns[0].from}px)`);
-
-  // --- The scoreboard: the ticker's finals, and the week ahead for the bottom band.
-  //     Which two weeks those are is the server's call. ---
+  // --- The scoreboard: the ticker and the week ahead. Which two weeks those are is the
+  //     server's call. ---
   const scoreboard = useScoreboard();
   const lastPlayed = scoreboard.data?.last;
   const upcoming = scoreboard.data?.next;
 
-  // --- Highlighted Viz of the Week. ---
-  const network = useNetwork({
-    season: HIGHLIGHTED_VIZ.season,
-    weeks: HIGHLIGHTED_VIZ.weeks || undefined,
-    passer_id: HIGHLIGHTED_VIZ.passerId,
-    team: HIGHLIGHTED_VIZ.team,
-  });
-  const networkShape = useMemo(() => shapeNetwork(network.data, 7, 1), [network.data]);
-
-  // --- The featured game: a recap of one just played. Every request is one the game
-  //     page makes, so opening the game is a cache hit. ---
-  const recapId = featuredGame(FEATURED_GAMES.recap, lastPlayed?.games, closestFinish);
-  const recapGame = useGame(recapId);
-  const recap = useGameRecap(recapId, scoring);
-  const recapLoading = scoreboard.isLoading || recapGame.isLoading || recap.isLoading;
-  const recapError = scoreboard.isError || recapGame.isError || recap.isError;
-
-  // --- Rank Race: a position's leaders in season points and their rank after every week.
-  const race = useRankRace(
-    useMemo(() => ({ season, position: racePosition, scoring, limit: RACE_LIMIT }), [season, racePosition, scoring]),
-    { enabled: Boolean(season) },
+  // Team colours and logos. The header's Teams menu loads this list already.
+  const teamsList = useTeamsList();
+  const teams = useMemo(
+    () => Object.fromEntries((teamsList.data ?? []).map((team) => [team.abbreviation, team])),
+    [teamsList.data],
+  );
+  const logos = useMemo(
+    () => Object.fromEntries((teamsList.data ?? []).map((team) => [team.abbreviation, team.logo_url])),
+    [teamsList.data],
   );
 
-  // --- Weekly finishes: the position's top scorers by total points, week by week. The games floor is
-  //     stated for a full season (9 of 18) and scaled to the weeks played. ---
+  // --- The week's leaders: the Player Dashboard's request. ---
+  const weekLeaders = useWeekLeaders(scoring);
+
+  // --- Gaining work, for the search's suggestions. ---
+  const trending = useTrending(useMemo(() => ({ direction: "up", season_type: "REG", scoring, limit: 4 }), [scoring]));
+
+  // --- Weekly finishes: a position's top scorers week by week. The games floor is stated
+  //     for a full season (9 of 18) and scaled to the weeks played. ---
+  const [finishPosition, setFinishPosition] = useState("RB");
   const minFinishGames = scaledMinGames(9, weeksPlayed(season, lastPlayed));
   const finishes = useWeeklyFinishes(
     useMemo(
-      () => ({
-        season,
-        position: finishPosition,
-        scoring,
-        min_games: minFinishGames,
-        limit: FINISH_FETCH,
-        sort: "total",
-      }),
+      () => ({ season, position: finishPosition, scoring, min_games: minFinishGames, limit: FINISH_FETCH, sort: "total" }),
       [season, finishPosition, scoring, minFinishGames],
     ),
     { enabled: Boolean(season) },
   );
 
   // --- Head to Head: the reader's pair rides in the URL, so a matchup is shareable. Its
-  //     rows follow the first player's position, which the request has to know before it
-  //     asks, so it waits for the players' positions. The player page's request, for two. ---
+  //     rows follow the first player's position, which the request has to know first. ---
   const [pairText, setPairText] = useUrlState("h2h", FEATURED_MATCHUP.players.join(","));
   const pair = useMemo(() => {
     const [first = "", second = ""] = pairText.split(",").map((id) => id.trim());
@@ -172,10 +152,7 @@ export function Home() {
   }, [pairText]);
   const pairPeople = usePlayersById(pair.filter(Boolean));
   const pairPosition = pairPeople[pair[0]]?.position;
-  // The featured pair's weeks belong to that pair: a matchup the reader builds covers
-  // the season.
   const featuredPair = pair.join(",") === FEATURED_MATCHUP.players.join(",");
-  const matchupWeeks = featuredPair ? FEATURED_MATCHUP.weeks : undefined;
   const matchup = usePlayerSeason({
     playerIds: pairPosition ? pair : [],
     season: SIGNALS_SEASON,
@@ -183,38 +160,10 @@ export function Home() {
     league,
     percentiles: pairPosition ? cardPercentileColumns(pairPosition) : [],
     ranks: pairPosition ? cardRankColumns(pairPosition) : [],
-    weeks: matchupWeeks,
+    weeks: featuredPair ? FEATURED_MATCHUP.weeks : undefined,
   });
 
-  // --- Watchlist. Rendered only once signed in *and* something is starred: an empty
-  //     card here would be a permanent advert for a feature rather than a useful panel.
-  const { isSignedIn } = useAuth();
-  const { favorites } = useFavorites();
-  const favoriteIds = favorites.map((favorite) => favorite.player.player_id).join(",");
-  // Served by /stats/intelligence rather than the leaderboard: the card shows FOR,
-  // which is a query-time score with no stored column. `include_unqualified` keeps a
-  // starred player who has missed games on his owner's own card.
-  const watchlist = useIntelligence(
-    useMemo(
-      () => ({
-        season,
-        season_type: "REG",
-        metric: pointsKey,
-        scoring,
-        league,
-        order: "desc",
-        limit: 6,
-        include_unqualified: true,
-        player_ids: favoriteIds,
-        percentiles: MY_PLAYERS_PERCENTILES,
-      }),
-      [season, pointsKey, scoring, league, favoriteIds],
-    ),
-    { enabled: isSignedIn && favoriteIds.length > 0 },
-  );
-
-  // --- The week ahead: one strength-of-schedule board per position, read for the
-  //     coming week only. Four requests, each cached server-side per scoring. ---
+  // --- Matchups: one strength-of-schedule board per position, read for the coming week. ---
   const sosParams = (position) => ({ season: upcoming?.season, position, window: "full", scoring });
   const sosBoards = {
     QB: useSos(sosParams("QB"), { enabled: Boolean(upcoming) }),
@@ -222,175 +171,106 @@ export function Home() {
     WR: useSos(sosParams("WR"), { enabled: Boolean(upcoming) }),
     TE: useSos(sosParams("TE"), { enabled: Boolean(upcoming) }),
   };
-  // The slate's team colours and the preview's byes. The header's Teams menu already
-  // loads this list, so it is a cache hit on every page.
-  const teamsList = useTeamsList();
-  const teamColors = useMemo(
-    () => Object.fromEntries((teamsList.data ?? []).map((team) => [team.abbreviation, team.color])),
-    [teamsList.data],
-  );
-  const teamsByAbbreviation = useMemo(
-    () => Object.fromEntries((teamsList.data ?? []).map((team) => [team.abbreviation, team])),
-    [teamsList.data],
-  );
-  const logos = useMemo(() => {
-    const out = {};
-    for (const game of [...(upcoming?.games ?? []), ...(lastPlayed?.games ?? [])]) {
-      out[game.home_abbreviation] = game.home_logo_url;
-      out[game.away_abbreviation] = game.away_logo_url;
-    }
-    return out;
-  }, [upcoming, lastPlayed]);
+  const sosData = Object.fromEntries(MATCHUP_POSITIONS.map((position) => [position, sosBoards[position].data]));
+  const sosLoading = scoreboard.isLoading || MATCHUP_POSITIONS.some((position) => sosBoards[position].isLoading);
 
-  // The cards, keyed so the arrangement can be a config rather than fixed JSX. A card
-  // that has nothing to show returns null here and the layout skips it.
-  const cards = {
-    ticker: <ScoreTicker scoreboard={scoreboard.data} isLoading={scoreboard.isLoading} />,
-    highlightedViz: (
-      <HighlightedVizCard
-        pick={HIGHLIGHTED_VIZ}
-        network={network.data}
-        shape={networkShape}
-        isLoading={network.isLoading}
-        isError={network.isError}
-      />
+  // --- Watchlist. Rendered only once signed in *and* something is starred: an empty
+  //     card here would be a permanent advert for a feature rather than a useful panel. ---
+  const { isSignedIn } = useAuth();
+  const { favorites } = useFavorites();
+  const favoriteIds = favorites.map((favorite) => favorite.player.player_id).join(",");
+  // `include_unqualified` keeps a starred player who has missed games on his own card.
+  const watchlist = useIntelligence(
+    useMemo(
+      () => ({
+        season, season_type: "REG", metric: pointsKey, scoring, league, order: "desc", limit: 6,
+        include_unqualified: true, player_ids: favoriteIds, percentiles: MY_PLAYERS_PERCENTILES,
+      }),
+      [season, pointsKey, scoring, league, favoriteIds],
     ),
-    targetsAndCarries: (
-      <TargetsAndCarriesCard game={recapGame.data} recap={recap.data} isLoading={recapLoading} isError={recapError} />
-    ),
-    possessions: (
-      <PossessionsCard game={recapGame.data} recap={recap.data} isLoading={recapLoading} isError={recapError} />
-    ),
-    recordBook: <RecordBookCard book={RECORD_BOOK} scoring={scoring} />,
-    myPlayers:
-      isSignedIn && favorites.length > 0 ? (
-        <MyPlayersCard
-          season={season}
-          count={favorites.length}
-          result={watchlist.data}
-          isLoading={watchlist.isLoading}
-          isError={watchlist.isError}
-        />
-      ) : null,
-    rankRace: (
-      <RankRaceCard
-        season={race.data?.season ?? season}
-        scoring={scoring}
-        position={racePosition}
-        onPositionChange={setRacePosition}
-        result={race.data}
-        isLoading={race.isLoading}
-        isError={race.isError}
-      />
-    ),
-    headToHead: (
-      <HeadToHeadCard
-        caption={featuredPair ? FEATURED_MATCHUP.caption : String(SIGNALS_SEASON)}
-        ids={pair}
-        position={pairPosition}
-        result={matchup.data}
-        people={pairPeople}
-        teams={teamsByAbbreviation}
-        season={SIGNALS_SEASON}
-        scoring={scoring}
-        metrics={metrics}
-        isLoading={!pairPosition || matchup.isLoading}
-        isError={matchup.isError}
-        onChange={(next) => setPairText(next.join(","))}
-      />
-    ),
-    weeklyFinishes: (
-      <WeeklyFinishesCard
-        season={finishes.data?.season ?? season}
-        scoring={scoring}
-        position={finishPosition}
-        onPositionChange={setFinishPosition}
-        minGames={minFinishGames}
-        result={finishes.data}
-        isLoading={finishes.isLoading}
-        isError={finishes.isError}
-        fill={twoColumns}
-      />
-    ),
-    previewHeading: upcoming?.games?.length ? (
-      <BandHeading eyebrow={upcoming.label} title="Preview" sub={previewSub(upcoming.games, teamsList.data)} />
-    ) : null,
-    slate: (
-      <SlateCard upcoming={upcoming} colors={teamColors} isLoading={scoreboard.isLoading} isError={scoreboard.isError} />
-    ),
-    matchups: (
-      <MatchupsCard
-        week={upcoming?.week}
-        season={upcoming?.season}
-        boards={Object.fromEntries(MATCHUP_POSITIONS.map((position) => [position, sosBoards[position].data]))}
-        logos={logos}
-        isLoading={scoreboard.isLoading || MATCHUP_POSITIONS.some((position) => sosBoards[position].isLoading)}
-        isError={MATCHUP_POSITIONS.every((position) => sosBoards[position].isError)}
-      />
-    ),
-    shootoutMeter: (
-      <ShootoutMeterCard upcoming={upcoming} teams={teamsByAbbreviation} isLoading={scoreboard.isLoading} isError={scoreboard.isError} />
-    ),
+    { enabled: isSignedIn && favoriteIds.length > 0 },
+  );
+
+  // --- Trending: the week's best at each position and the biggest riser, as chips under the
+  //     search and as what the empty search box suggests. ---
+  const weekTop = useMemo(
+    () => ["QB", "RB", "WR", "TE"].flatMap((position) =>
+      (weekLeaders.data?.leaders?.[position] ?? []).slice(0, 3).map((row) => ({ ...row, position }))),
+    [weekLeaders.data],
+  );
+  const risers = trending.data?.data ?? [];
+  const trendingPlayers = useMemo(() => {
+    const picks = [
+      ...["QB", "RB", "WR", "TE"].map((position) => weekTop.find((row) => row.position === position)).filter(Boolean)
+        .map((row) => asPerson(row, row.team)),
+      ...risers.slice(0, 1).map((row) => asPerson(row)),
+    ];
+    return picks.filter((player, index) => picks.findIndex((other) => other.player_id === player.player_id) === index);
+  }, [weekTop, risers]);
+
+  // --- The four leader cards. Each fetches its own rows, for the tab it shows. ---
+  const leaderProps = { season, scoring, league };
+  const glanceCards = {
+    fantasyLeaders: <FantasyLeadersCard {...leaderProps} pointsKey={pointsKey} ppgKey={ppgKey} />,
+    receivingLeaders: <ReceivingLeadersCard {...leaderProps} />,
+    rushingLeaders: <RushingLeadersCard {...leaderProps} />,
+    teamLeaders: <TeamLeadersCard {...leaderProps} />,
   };
 
-  // Each card carries its own key so React can follow it across a layout change rather
-  // than re-mounting the column, which would lose each card's own tab state.
-  const present = (keys) => keys.filter((key) => cards[key]).map((key) => cloneElement(cards[key], { key }));
+  const sections = {
+    ticker: <ScoreMarquee scoreboard={scoreboard.data} isLoading={scoreboard.isLoading} />,
+    search: <PlayerSearchHero trending={trendingPlayers} />,
+    glance: (
+      <section>
+        <SectionHead title="Season leaders">
+          <ScoringPill scoring={scoring} onChange={setScoring} />
+        </SectionHead>
+        <div className="grid gap-4 md:grid-cols-2 min-[1280px]:grid-cols-4">
+          {HOME_LAYOUT.glance.map((key) => <div key={key} className="grid min-w-0">{glanceCards[key]}</div>)}
+        </div>
+      </section>
+    ),
+    myPlayers:
+      isSignedIn && favorites.length > 0 ? (
+        <MyPlayersCard season={season} count={favorites.length} result={watchlist.data}
+          isLoading={watchlist.isLoading} isError={watchlist.isError} />
+      ) : null,
+    leaders: <WeekLeadersRail data={weekLeaders.data} teams={teams} isLoading={weekLeaders.isLoading} />,
+    season: (
+      <Band template="minmax(0,1fr) minmax(0,1.45fr)" columns={[
+        [
+          <HeadToHeadDuel key="h2h" caption={featuredPair ? FEATURED_MATCHUP.caption : String(SIGNALS_SEASON)} ids={pair}
+            position={pairPosition} result={matchup.data} people={pairPeople} teams={teams} season={SIGNALS_SEASON}
+            scoring={scoring} league={league} isLoading={!pairPosition || matchup.isLoading} isError={matchup.isError}
+            onChange={(next) => setPairText(next.join(","))} />,
+        ],
+        [
+          <FinishesTracker key="finishes" season={finishes.data?.season ?? season} scoring={scoring} position={finishPosition}
+            onPositionChange={setFinishPosition} minGames={minFinishGames} result={finishes.data}
+            isLoading={finishes.isLoading} isError={finishes.isError} />,
+        ],
+      ]} />
+    ),
+    preview: (
+      <section>
+        <Chapter title={upcoming?.label ? `${upcoming.label} preview` : "The week ahead"} sub={previewSub(upcoming?.games, teamsList.data)} />
+        <Band template="1.5fr 1fr" columns={[
+          [
+            <MatchupsCard key="matchups" week={upcoming?.week} season={upcoming?.season} boards={sosData} logos={logos}
+              isLoading={sosLoading} isError={MATCHUP_POSITIONS.every((position) => sosBoards[position].isError)} />,
+          ],
+          [<ShootoutLeaderboard key="meter" upcoming={upcoming} teams={teams} isLoading={scoreboard.isLoading} />],
+        ]} />
+      </section>
+    ),
+    explore: <ExploreTools />,
+  };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-2xl font-bold tracking-tight text-fg">Highlighted Data</h1>
-        <ScoringPill scoring={scoring} onChange={setScoring} />
+    <MotionConfig reducedMotion="user">
+      <div className="pb-6">
+        {HOME_LAYOUT.sections.map((key) => (sections[key] ? <div key={key} className={SECTION_GAP[key] ?? ""}>{sections[key]}</div> : null))}
       </div>
-
-      {/* The column template has to come from data and a Tailwind class cannot carry a
-          runtime value, so it ships as scoped rules rather than an inline style: inline
-          styles have no media query, and each template applies only above its own
-          width. The widths are the tables' (see homeLayout.js), not Tailwind's. */}
-      <style>
-        {HOME_LAYOUT.columns
-          .map((step) => `@media (min-width:${step.from}px){[data-home-columns]{grid-template-columns:${step.template}}}`)
-          .join("")}
-      </style>
-
-      <div className="grid gap-4">
-        {HOME_LAYOUT.bands.map((band, index) => {
-          if (band.kind === "full") return <div key={index} className="grid min-w-0 gap-4">{present(band.cards)}</div>;
-          if (band.kind === "grid") {
-            // Each card sits in a one-cell grid so it stretches to the row's height, and an
-            // odd last card spans both columns in the two-across range instead of leaving
-            // half a row empty.
-            const contents = present(band.cards);
-            return (
-              <div key={index} className="grid items-stretch gap-4 md:grid-cols-2 min-[1100px]:grid-cols-3">
-                {contents.map((card, position) => (
-                  <div
-                    key={card.key}
-                    className={`grid min-w-0 ${contents.length % 2 && position === contents.length - 1 ? "md:col-span-2 min-[1100px]:col-span-1" : ""}`}
-                  >
-                    {card}
-                  </div>
-                ))}
-              </div>
-            );
-          }
-          // Both columns stretch to the band's height and each column's last card takes what
-          // is left, so a shorter column never leaves a gap under it.
-          return (
-            <div key={index} className="grid grid-cols-1 items-stretch gap-4" data-home-columns="">
-              {band.cards.map((keys, column) => {
-                const contents = present(keys);
-                return contents.length ? (
-                  <div key={column} className="flex min-w-0 flex-col gap-4 [&>*:last-child]:flex-1">{contents}</div>
-                ) : (
-                  <div key={column} className="hidden" />
-                );
-              })}
-            </div>
-          );
-        })}
-      </div>
-    </div>
+    </MotionConfig>
   );
 }

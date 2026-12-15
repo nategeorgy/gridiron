@@ -15,8 +15,7 @@ import { recentlyViewed } from "../components/players/recent";
 import { usePlayerIndex } from "../hooks/usePlayer";
 import { useScoring } from "../hooks/useScoring";
 import { useTeamsList } from "../hooks/useTeamStats";
-import { useQuery } from "@tanstack/react-query";
-import { getWeekLeaders } from "../services/stats";
+import { useWeekLeaders } from "../hooks/useWeekLeaders";
 import { scoringLabel } from "../constants/scoring";
 import { positionColor } from "../utils/explore";
 
@@ -305,7 +304,7 @@ function LeaderRow({ row, position, top, teams }) {
 function Leaders({ teams }) {
   const [scoring] = useScoring();
   const [all, setAll] = useState(false);
-  const { data, isLoading } = useQuery({ queryKey: ["week-leaders", scoring], queryFn: () => getWeekLeaders({ scoring, limit: 10 }) });
+  const { data, isLoading } = useWeekLeaders(scoring);
   if (isLoading) return <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{POSITIONS.map(([position]) => <section key={position} className="glass-card h-[440px] animate-pulse" />)}</div>;
   if (!data) return null;
   return (
@@ -315,7 +314,7 @@ function Leaders({ teams }) {
           <h2 className="text-[19px] font-extrabold tracking-tight text-fg">Week {data.week} leaders</h2>
           <span className="text-xs text-muted">{scoringLabel(scoring)} points at each position. Click a player to open the player page</span>
         </div>
-        <button type="button" onClick={() => setAll((value) => !value)} className="rounded-full border border-line px-3 py-1 text-xs text-muted transition hover:text-fg">
+        <button type="button" onClick={() => setAll((value) => !value)} className="rounded-lg border border-line px-3 py-1 text-xs text-muted transition hover:text-fg">
           {all ? "Top 5" : "Top 10"}
         </button>
       </div>

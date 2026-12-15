@@ -30,8 +30,8 @@ const SCALE = 2;
 // an error. A 100-row Query Builder table at 2x is ~28 million, so a frame that large
 // is drawn at the highest scale that stays under the limit.
 const MAX_PIXELS = 16_000_000;
-const FONT_SANS = "Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif";
-const FONT_MONO = "'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace";
+const FONT_SANS = "Geist, 'Helvetica Neue', Helvetica, Arial, sans-serif";
+const FONT_MONO = "'Geist Mono', 'SF Mono', Menlo, Consolas, monospace";
 
 /** Paint properties copied from the live element onto the clone. */
 const PAINT = [

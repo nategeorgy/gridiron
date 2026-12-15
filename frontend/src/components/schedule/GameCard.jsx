@@ -48,7 +48,7 @@ export function GameCard({ game }) {
   const homeFavoured = game.favorite === game.home_abbreviation;
 
   return (
-    <div className="relative flex flex-col gap-2.5 rounded-2xl border border-line bg-surface-2 p-3 transition hover:border-[color:var(--border-strong)]">
+    <div className="relative flex flex-col gap-2.5 rounded-2xl border border-line bg-surface p-3 transition hover:border-[color:var(--border-strong)]">
       <GameCardLink game={game} />
       <div className="flex items-center justify-between text-[10.5px] text-faint">
         <span>{formatKickoffShort(game.kickoff_time)}</span>

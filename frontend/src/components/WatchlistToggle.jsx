@@ -51,7 +51,7 @@ export function WatchlistToggle({ filter, onChange }) {
           filter.setEnabled(next);
           onChange?.(next);
         }}
-        className={`flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium transition ${
+        className={`flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition ${
           filter.enabled && !disabled
             ? "glass-pill !text-accent"
             : "btn-ghost text-muted hover:!text-accent"

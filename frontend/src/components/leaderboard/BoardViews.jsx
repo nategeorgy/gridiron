@@ -43,7 +43,7 @@ function StorageNote({ storage }) {
   );
 }
 
-const BUTTON = "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border bg-surface-2 px-3.5 py-1.5 text-[13px] font-semibold transition";
+const BUTTON = "inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border bg-surface-2 px-3.5 py-1.5 text-[13px] font-semibold transition";
 const MENU_ITEM = "flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-[13px] text-fg transition hover:bg-surface-2";
 
 /**

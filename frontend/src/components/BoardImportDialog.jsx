@@ -226,7 +226,7 @@ export function BoardImportDialog({
             type="file"
             accept=".csv,text/csv"
             onChange={(event) => readFile(event.target.files?.[0])}
-            className="mt-2 block w-full text-xs text-muted file:mr-3 file:rounded-full file:border-0 file:bg-surface-2 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-fg"
+            className="mt-2 block w-full text-xs text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-surface-2 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-fg"
           />
           {fileName && (
             <p className="mt-1.5 text-[11px] text-accent">Ready to import: {fileName}</p>

@@ -14,7 +14,7 @@ const STORAGE_KEY = "gridiron.theme";
 
 // Safari's toolbar tint (<meta name="theme-color">), per theme. Mirrored in index.html,
 // which sets it before first paint.
-const TOOLBAR = { dark: "#0d0f11", light: "#eef1f6" };
+const TOOLBAR = { dark: "#08080a", light: "#fafafa" };
 
 const current = () => document.documentElement.getAttribute("data-theme") || "dark";
 

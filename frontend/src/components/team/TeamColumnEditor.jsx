@@ -29,7 +29,7 @@ export function TeamColumnEditor({ columns, metrics, onChange, onClose }) {
     [next[index], next[target]] = [next[target], next[index]];
     onChange(next);
   };
-  const chip = (active) => `rounded-full border px-2.5 py-1 text-xs font-semibold transition ${active ? "border-transparent text-fg" : "border-line text-muted hover:text-fg"}`;
+  const chip = (active) => `rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${active ? "border-transparent text-fg" : "border-line text-muted hover:text-fg"}`;
   const activeStyle = { background: "color-mix(in srgb, var(--accent) 16%, transparent)", boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent)" };
 
   return createPortal(

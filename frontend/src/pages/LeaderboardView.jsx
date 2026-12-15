@@ -93,7 +93,7 @@ function DownloadIcon() {
 // The table card's toolbar buttons: quiet until hovered, so the Filter button and the
 // Display menu lead.
 const TOOL_BUTTON =
-  "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-semibold text-fg transition hover:bg-surface-2 hover:text-accent disabled:opacity-40";
+  "inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-[13px] font-semibold text-fg transition hover:bg-surface-2 hover:text-accent disabled:opacity-40";
 
 export function LeaderboardView() {
   const { tab: tabParam } = useParams();

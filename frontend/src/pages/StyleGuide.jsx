@@ -1,13 +1,11 @@
 // The design-token studio. A dev-only page (`/styleguide`) that renders every
-// surface the Liquid Glass material produces, next to a panel that edits the
-// theme's CSS variables live and emits the CSS to paste back into index.css.
+// surface the theme produces, next to a panel that edits the theme's CSS
+// variables live and emits the CSS to paste back into index.css.
 //
-// One page, not one per theme: the glass is `backdrop-filter`, so it blurs
-// whatever is genuinely behind it — the `--env` gradient painted on <body>.
-// Rendering a light panel inside a dark page would show light cards blurring a
-// dark environment, which is a material that does not exist in the app. So the
-// whole page switches themes and you tune one at a time; drafts for the other
-// theme are kept, not discarded.
+// One page, not one per theme: the tokens are set on <html>, and the page
+// background and its glow are painted on <body>, so a light panel inside a dark
+// page would not be the light theme. The whole page switches themes and you tune
+// one at a time; drafts for the other theme are kept, not discarded.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BrandLockup, SlashLockup } from "../components/Brand";
 import { TokenPanel } from "../components/TokenPanel";
@@ -325,7 +323,7 @@ function Gallery({ theme, resolve }) {
           <div className="flex items-center gap-2">
             <BrandLockup />
             <span className="glass-pill px-3 py-1 text-xs">glass-header</span>
-            <span className="ml-auto text-xs text-faint">radius {resolve("--radius")} · blur {resolve("--blur")}</span>
+            <span className="ml-auto text-xs text-faint">radius {resolve("--radius")}</span>
           </div>
         </div>
       </Section>

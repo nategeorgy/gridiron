@@ -83,7 +83,7 @@ function SpotlightRadar({ slots, stats, metrics, spot, onSpot }) {
           const on = slot === lead;
           return (
             <button key={slot.key} type="button" aria-pressed={on} onClick={() => onSpot(slot.key)}
-              className={`inline-flex items-center gap-1.5 rounded-full border py-[3px] pl-[3px] pr-2.5 text-xs font-semibold transition ${on ? "text-fg" : "text-muted opacity-60 hover:opacity-100"}`}
+              className={`inline-flex items-center gap-1.5 rounded-lg border py-[3px] pl-[3px] pr-2.5 text-xs font-semibold transition ${on ? "text-fg" : "text-muted opacity-60 hover:opacity-100"}`}
               style={{ borderColor: on ? slot.color : "var(--line)", background: on ? `color-mix(in srgb, ${slot.color} 14%, var(--surface-solid))` : "var(--surface-solid)" }}>
               <Headshot url={slot.headshot_url} name={slot.name} size={22} ring={slot.color} />
               {slot.label}

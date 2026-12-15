@@ -34,7 +34,7 @@ export function TeamsMenu() {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={toggle}
-        className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium transition ${active ? "glass-pill !text-accent" : "text-muted hover:text-fg"}`}
+        className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition ${active ? "glass-pill !text-accent" : "text-muted hover:text-fg"}`}
       >
         Teams
         <Caret open={open} />

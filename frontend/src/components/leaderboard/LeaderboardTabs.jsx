@@ -47,7 +47,7 @@ export function LeaderboardTabs({
   variant = "pills",
 }) {
   const underline = variant === "underline";
-  const TAB_CLASS = `whitespace-nowrap rounded-full font-semibold transition ${TAB_SIZE[size]}`;
+  const TAB_CLASS = `whitespace-nowrap rounded-md font-semibold transition ${TAB_SIZE[size]}`;
   const tab = (entry, label) => {
     const on = entry.id === active;
     if (underline) {
@@ -147,7 +147,7 @@ export function LeaderboardTabs({
       <div
         role="tablist"
         aria-label="Leaderboard"
-        className="inline-flex items-center gap-0.5 rounded-full border border-edge bg-surface-2 p-1 md:flex-wrap"
+        className="inline-flex items-center gap-0.5 rounded-[10px] border border-edge bg-surface-2 p-1 md:flex-wrap"
       >
         {LEADERBOARD_TABS.map((entry) => tab(entry, entry.label))}
         <span aria-hidden="true" className={`mx-1 w-px shrink-0 bg-line ${size === "sm" ? "h-4" : "h-5"}`} />

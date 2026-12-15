@@ -232,7 +232,7 @@ export function QueryBuilderView({ board }) {
                 const on = positions.includes(position);
                 return (
                   <button key={position} type="button" aria-pressed={on} onClick={() => togglePosition(position)}
-                    className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${on ? "text-fg" : "border-edge text-muted hover:text-fg"}`}
+                    className={`rounded-lg border px-3 py-1 text-xs font-semibold transition ${on ? "text-fg" : "border-edge text-muted hover:text-fg"}`}
                     style={on ? {
                       borderColor: `color-mix(in srgb, var(--position-${position.toLowerCase()}) 70%, transparent)`,
                       background: `color-mix(in srgb, var(--position-${position.toLowerCase()}) 22%, transparent)`,
@@ -339,7 +339,7 @@ export function QueryBuilderView({ board }) {
 
           <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[12.5px] text-muted">
             {conditions.map((condition, index) => (
-              <span key={condition.field} className="inline-flex items-center gap-1.5 rounded-full border border-edge bg-surface-2 py-0.5 pl-2.5 pr-1.5 text-xs">
+              <span key={condition.field} className="inline-flex items-center gap-1.5 rounded-lg border border-edge bg-surface-2 py-0.5 pl-2.5 pr-1.5 text-xs">
                 {fields[condition.field]?.label ?? condition.field}{" "}
                 <b className="stat-num text-fg">{rangeText(condition, fields[condition.field])}</b>
                 <button type="button" aria-label="Remove" onClick={() => setConditions(conditions.filter((_, position) => position !== index))}
@@ -372,7 +372,7 @@ export function QueryBuilderView({ board }) {
                 onClick={() => setEditorOpen(true)}
                 aria-haspopup="dialog"
                 aria-expanded={editorOpen}
-                className="ml-auto inline-flex items-center gap-1.5 rounded-full border bg-surface-2 px-3 py-1 text-xs font-semibold text-fg transition hover:text-accent"
+                className="ml-auto inline-flex items-center gap-1.5 rounded-lg border bg-surface-2 px-3 py-1 text-xs font-semibold text-fg transition hover:text-accent"
                 style={{ borderColor: "color-mix(in srgb, var(--accent) 55%, transparent)" }}
               >
                 <EditColumnsIcon />

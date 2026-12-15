@@ -302,7 +302,7 @@ export function ColumnEditor({
   );
 
   const smallButton =
-    "rounded-full border border-line px-2.5 py-0.5 text-xs font-semibold text-muted transition hover:text-fg";
+    "rounded-lg border border-line px-2.5 py-0.5 text-xs font-semibold text-muted transition hover:text-fg";
 
   return createPortal(
     <>
@@ -449,7 +449,7 @@ export function ColumnEditor({
                           onFocus={() => setInfo(id)}
                           aria-pressed={on}
                           aria-label={`${on ? "Remove" : "Add"} ${metrics[id]?.label ?? id}`}
-                          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold text-fg transition ${
+                          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold text-fg transition ${
                             on ? "border-solid" : "border-dashed hover:border-solid"
                           } ${partial ? "opacity-60" : ""}`}
                           style={{

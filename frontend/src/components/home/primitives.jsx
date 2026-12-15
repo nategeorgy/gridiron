@@ -4,6 +4,7 @@
 // every card shares one head, one tab control and one set of loading/empty states.
 // Pulling them out here is what keeps eight cards from drifting into eight slightly
 // different treatments of the same thing.
+import { Fragment } from "react";
 import { Link } from "react-router-dom";
 import { PositionTag } from "../PositionTag";
 import { useElementSize } from "../../hooks/useElementSize";
@@ -46,7 +47,7 @@ export function CardHead({ title, sub, children }) {
 /** A segmented control. `options` is [{ value, label }]. */
 export function Tabs({ options, value, onChange, label }) {
   return (
-    <div role="group" aria-label={label} className="flex gap-[3px] rounded-full border border-edge bg-surface-2 p-[3px]">
+    <div role="group" aria-label={label} className="flex gap-[3px] rounded-[10px] border border-edge bg-surface-2 p-[3px]">
       {options.map((option) => {
         const active = option.value === value;
         return (
@@ -55,7 +56,7 @@ export function Tabs({ options, value, onChange, label }) {
             type="button"
             aria-pressed={active}
             onClick={() => onChange(option.value)}
-            className={`whitespace-nowrap rounded-full px-2.5 py-1.5 text-[10.5px] font-semibold tracking-wide transition ${
+            className={`whitespace-nowrap rounded-md px-2.5 py-1.5 text-[10.5px] font-semibold tracking-wide transition ${
               active ? "bg-accent text-[color:var(--accent-ink)]" : "text-muted hover:text-fg"
             }`}
           >
@@ -136,5 +137,34 @@ export function Th({ children, align = "right", className = "" }) {
     >
       {children}
     </th>
+  );
+}
+
+/** A chapter heading: the title, a line under it, and anything on the right. */
+export function Chapter({ title, sub, children }) {
+  return (
+    <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+      <div className="min-w-0">
+        <h2 className="text-[clamp(20px,2.1vw,25px)] font-semibold leading-tight tracking-[-0.025em] text-fg">{title}</h2>
+        {sub && <p className="mt-1 text-[13.5px] text-muted">{sub}</p>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Two columns from 1,100px, one below. Both columns stretch to the taller one, and each
+ * column's last card takes what is left (Weekly Finishes and Matchups fill it with rows, `FillBox` below).
+ */
+export function Band({ template, columns }) {
+  return (
+    <div className="grid items-stretch gap-4 min-[1100px]:[grid-template-columns:var(--band)]" style={{ "--band": template }}>
+      {columns.map((cards, column) => (
+        <div key={column} className="flex min-w-0 flex-col gap-4 [&>*:last-child]:flex-1">
+          {cards.filter(Boolean).map((card, index) => <Fragment key={index}>{card}</Fragment>)}
+        </div>
+      ))}
+    </div>
   );
 }

@@ -75,7 +75,7 @@ export function MarksField({ marks, onMarks, qualifiedOnly, onQualified, rule })
           aria-pressed={qualifiedOnly}
           onClick={() => onQualified(!qualifiedOnly)}
           title={`Only players at the minimum: ${rule}`}
-          className={`rounded-full border px-3 py-1 text-xs font-medium transition ${qualifiedOnly ? "text-fg" : "border-dashed border-edge text-muted hover:text-fg"}`}
+          className={`rounded-lg border px-3 py-1 text-xs font-medium transition ${qualifiedOnly ? "text-fg" : "border-dashed border-edge text-muted hover:text-fg"}`}
           style={qualifiedOnly ? { borderColor: "color-mix(in srgb, var(--accent) 55%, transparent)", background: "color-mix(in srgb, var(--accent) 12%, transparent)" } : undefined}
         >
           {qualifiedOnly ? <>Qualified <span aria-hidden="true" className="text-faint">×</span></> : "+ Qualified"}

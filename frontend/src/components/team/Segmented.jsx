@@ -7,13 +7,13 @@ const ACTIVE_STYLE = {
 
 export function Segmented({ options, value, onChange, label }) {
   return (
-    <div className="glass-pill flex gap-0.5 p-[3px]" role="group" aria-label={label}>
+    <div className="glass-pill flex rounded-[10px] gap-0.5 p-[3px]" role="group" aria-label={label}>
       {options.map((option) => {
         const on = option.value === value;
         return (
           <button key={option.value} type="button" aria-pressed={on} disabled={option.disabled}
             onClick={() => onChange(option.value)} title={option.hint}
-            className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium transition disabled:opacity-40 ${on ? "text-fg" : "text-muted hover:text-fg"}`}
+            className={`whitespace-nowrap rounded-md px-3 py-1 text-xs font-medium transition disabled:opacity-40 ${on ? "text-fg" : "text-muted hover:text-fg"}`}
             style={on ? ACTIVE_STYLE : undefined}>
             {option.label}
           </button>

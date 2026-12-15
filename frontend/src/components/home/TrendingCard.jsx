@@ -102,10 +102,10 @@ function PlayerHead({ playerId, name, position, team, headshot, children }) {
 function Pager({ count, index, onChange, tint, names }) {
   const step = (delta) => onChange((index + delta + count) % count);
   const chevron =
-    "grid h-6 w-6 place-items-center rounded-full text-[13px] leading-none text-muted transition hover:text-fg";
+    "grid h-6 w-6 place-items-center rounded-md text-[13px] leading-none text-muted transition hover:text-fg";
 
   return (
-    <div className="inline-flex items-center gap-1 rounded-full border border-edge bg-surface-2 px-1.5 py-1">
+    <div className="inline-flex items-center gap-1 rounded-[10px] border border-edge bg-surface-2 px-1.5 py-1">
       <button type="button" className={chevron} onClick={() => step(-1)} aria-label="Previous player">
         ‹
       </button>
