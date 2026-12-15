@@ -203,7 +203,7 @@ function QualifiedChip({ on, onChange, title }) {
         type="button"
         onClick={() => onChange(true)}
         title={`Show only qualified players: ${title}`}
-        className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-dashed border-edge px-3 py-1 text-[12.5px] font-semibold text-muted transition hover:text-fg"
+        className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-dashed border-edge px-3 py-1 text-[12.5px] font-semibold text-muted transition hover:text-fg"
       >
         + Qualified
       </button>
@@ -212,7 +212,7 @@ function QualifiedChip({ on, onChange, title }) {
   return (
     <span
       title={`Qualified: ${title}`}
-      className="inline-flex items-center gap-1.5 rounded-full border py-1 pl-3 pr-1 text-[12.5px] font-semibold text-fg"
+      className="inline-flex items-center gap-1.5 rounded-lg border py-1 pl-3 pr-1 text-[12.5px] font-semibold text-fg"
       style={{
         background: "color-mix(in srgb, var(--accent) 12%, var(--surface-2))",
         borderColor: "color-mix(in srgb, var(--accent) 45%, transparent)",
@@ -223,7 +223,7 @@ function QualifiedChip({ on, onChange, title }) {
         type="button"
         aria-label="Remove the Qualified filter"
         onClick={() => onChange(false)}
-        className="grid h-[18px] w-[18px] place-items-center rounded-full text-muted transition hover:bg-surface-2 hover:text-fg"
+        className="grid h-[18px] w-[18px] place-items-center rounded-md text-muted transition hover:bg-surface-2 hover:text-fg"
       >
         <CloseIcon />
       </button>
@@ -260,7 +260,7 @@ export function StatFilter({ filters, onChange, stats, inactive = {}, qualified 
         onClick={openNew}
         aria-haspopup="dialog"
         aria-expanded={editing === "new"}
-        className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[13px] font-semibold transition ${
+        className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-1.5 text-[13px] font-semibold transition ${
           count ? "bg-surface-2 text-accent" : "border-edge bg-surface-2 text-fg hover:text-accent"
         }`}
         style={count ? { borderColor: "color-mix(in srgb, var(--accent) 70%, transparent)" } : undefined}
@@ -292,7 +292,7 @@ export function StatFilter({ filters, onChange, stats, inactive = {}, qualified 
                 openExisting(index, event.currentTarget);
               }
             }}
-            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border py-1 pl-3 pr-1 text-[12.5px] font-semibold ${
+            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border py-1 pl-3 pr-1 text-[12.5px] font-semibold ${
               off ? "border-dashed border-edge text-faint line-through decoration-1" : "text-fg"
             }`}
             style={
@@ -313,7 +313,7 @@ export function StatFilter({ filters, onChange, stats, inactive = {}, qualified 
                 setEditing(null);
                 onChange(filters.filter((_, other) => other !== index));
               }}
-              className="grid h-[18px] w-[18px] place-items-center rounded-full text-muted transition hover:bg-surface-2 hover:text-fg"
+              className="grid h-[18px] w-[18px] place-items-center rounded-md text-muted transition hover:bg-surface-2 hover:text-fg"
             >
               <CloseIcon />
             </button>

@@ -1,7 +1,7 @@
 // The Second Level identity, as components.
 //
 // Only the 2L itself is artwork and therefore inline SVG. Everything else in the
-// identity is type, and the app already loads Inter 400/500/600/700, so the wordmarks
+// identity is type, and the app already loads Geist 400 to 800, so the wordmarks
 // render as live text: selectable, weightless in the bundle, and sharp at any size.
 // The outlined SVGs in brand/second-level are for the places a webfont cannot be
 // relied on (social cards, PDFs, email), not for here.
@@ -41,10 +41,10 @@ export function BrandMark({ className = "h-7 w-auto", style }) {
 // tracking absorbs the difference to keep the overall width right.
 const LOCKUP = { wordOverMark: 1.5493, gapOverMark: 0.1667, markAspect: 1.612 };
 
-// Width of "SECOND LEVEL" in Inter 600 at zero tracking, in em. Measured off the live
-// render rather than estimated, so the tracking below solves exactly: at 9px with
-// 0.3em tracking the wordmark measured 100px, and 100/9 - 11 * 0.3 = 7.81.
-const WORDMARK_BASE_EM = 7.81;
+// Width of "SECOND LEVEL" in Geist 600 at zero tracking, in em. Measured in the browser
+// with the font loaded (canvas measureText at 100px gave 752.3px) rather than estimated,
+// so the tracking below solves exactly. It was 7.81 in Inter, before December 2026.
+const WORDMARK_BASE_EM = 7.523;
 const WORDMARK_GAPS = "SECOND LEVEL".length - 1;
 
 /** Header lockup: the mark with SECOND LEVEL stacked beneath it. */

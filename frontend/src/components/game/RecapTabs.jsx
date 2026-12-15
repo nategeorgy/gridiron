@@ -847,7 +847,7 @@ export function PlayByPlayTab({ game, recap, colors }) {
       <div role="group" aria-label="Show" className="mb-3 flex flex-wrap gap-1.5">
         {filters.map((option) => (
           <button key={option.id} type="button" aria-pressed={filter === option.id} onClick={() => setFilter(option.id)}
-            className={`rounded-full border px-2.5 py-1 text-[11.5px] font-semibold transition ${filter === option.id ? "border-[color:var(--border-strong)] bg-surface-2 text-fg" : "border-edge text-muted hover:text-fg"}`}>
+            className={`rounded-lg border px-2.5 py-1 text-[11.5px] font-semibold transition ${filter === option.id ? "border-[color:var(--border-strong)] bg-surface-2 text-fg" : "border-edge text-muted hover:text-fg"}`}>
             {option.label}
           </button>
         ))}

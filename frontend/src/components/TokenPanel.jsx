@@ -247,13 +247,13 @@ export function TokenPanel({
         </div>
 
         {/* One page, one theme at a time — see the note in the gallery header. */}
-        <div className="flex gap-1 rounded-full bg-surface-2 p-1">
+        <div className="flex gap-1 rounded-[10px] bg-surface-2 p-1">
           {["dark", "light"].map((option) => (
             <button
               key={option}
               type="button"
               onClick={() => onThemeChange(option)}
-              className={`flex-1 rounded-full px-3 py-1 text-xs font-semibold capitalize transition ${
+              className={`flex-1 rounded-md px-3 py-1 text-xs font-semibold capitalize transition ${
                 theme === option ? "bg-accent text-[color:var(--accent-ink)]" : "text-muted hover:text-fg"
               }`}
             >

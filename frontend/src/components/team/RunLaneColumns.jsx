@@ -27,10 +27,10 @@ export function RunLaneColumns({ lanes, groups, weeksLabel }) {
                 <title>{`${lane.name}: ${row.plays} runs, ${formatTeamStat(row.yards, "num2")} yards per carry, ${formatTeamStat(row.successes, "pct0")} success, ${formatTeamStat(row.epa, "sgn2")} EPA per run`}</title>
               </rect>
               <line x1={lane.x - 25} x2={lane.x + 25} y1={base - lh} y2={base - lh} stroke="var(--plot-rule)" strokeWidth="1.5" strokeDasharray="3 2" />
-              <text x={lane.x} y={base - h - 8} textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--fg)" fontFamily="'JetBrains Mono', monospace">{formatTeamStat(row.share, "pct0")}</text>
+              <text x={lane.x} y={base - h - 8} textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--fg)" fontFamily="'Geist Mono', monospace">{formatTeamStat(row.share, "pct0")}</text>
               <text x={lane.x} y={base + 16} textAnchor="middle" fontSize="10.5" fill="var(--muted)">{first}</text>
               <text x={lane.x} y={base + 29} textAnchor="middle" fontSize="10.5" fill="var(--muted)">{second ?? ""}</text>
-              <text x={lane.x} y={base + 48} textAnchor="middle" fontSize="11" fontWeight="600" fill={rankText(row.epa_rank, row.epa_teams)} fontFamily="'JetBrains Mono', monospace">{formatTeamStat(row.epa, "sgn2")}</text>
+              <text x={lane.x} y={base + 48} textAnchor="middle" fontSize="11" fontWeight="600" fill={rankText(row.epa_rank, row.epa_teams)} fontFamily="'Geist Mono', monospace">{formatTeamStat(row.epa, "sgn2")}</text>
               <text x={lane.x} y={base + 61} textAnchor="middle" fontSize="9.5" fill={rankInk(row.epa_rank, row.epa_teams)}>{row.epa_rank ? ordinal(row.epa_rank) : ""}</text>
             </g>
           );

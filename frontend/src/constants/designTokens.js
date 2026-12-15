@@ -18,7 +18,7 @@ export const TOKEN_GROUPS = [
     id: "environment",
     label: "Environment",
     blurb:
-      "The backdrop every frosted surface refracts. Fixed to the viewport, so cards blur a stable image as the page scrolls.",
+      "The page behind the cards: a near-black or near-white fill with a faint green glow at the top.",
     tokens: [
       { name: "--bg", label: "Page background", type: "color" },
       {
@@ -26,7 +26,7 @@ export const TOKEN_GROUPS = [
         label: "Environment gradient",
         type: "raw",
         rows: 6,
-        hint: "Layered radial gradients painted on <body>. This is what the glass is blurring. Flatten it and the material dies.",
+        hint: "A radial gradient painted on <body> over --bg. It scrolls away with the page.",
       },
     ],
   },
@@ -34,7 +34,7 @@ export const TOKEN_GROUPS = [
     id: "surfaces",
     label: "Surfaces",
     blurb:
-      "Card fills. These are translucent on purpose: the alpha is the glass. Push any of them to 100% and the app becomes flat cards on a gradient.",
+      "Card fills, all opaque. --surface-2 sits inside a card: a shade lighter on dark, a shade greyer on light.",
     tokens: [
       { name: "--surface", label: "Card fill", type: "color" },
       { name: "--surface-2", label: "Raised / hover fill", type: "color" },
@@ -55,17 +55,11 @@ export const TOKEN_GROUPS = [
   {
     id: "edges",
     label: "Edges & dividers",
-    blurb: "The hairlines that give a translucent panel a findable boundary.",
+    blurb: "The hairlines around cards and controls, and between table rows.",
     tokens: [
-      { name: "--border", label: "Glass edge", type: "color" },
+      { name: "--border", label: "Card edge", type: "color" },
       { name: "--border-strong", label: "Strong edge", type: "color" },
       { name: "--divider", label: "Table hairline", type: "color" },
-      {
-        name: "--edge",
-        label: "Specular highlight",
-        type: "color",
-        hint: "The 1px inset top light on every card. Carries most of the 'glass' read. Drop it and cards look printed on.",
-      },
     ],
   },
   {
@@ -131,19 +125,9 @@ export const TOKEN_GROUPS = [
   {
     id: "material",
     label: "Material",
-    blurb: "Geometry and depth: the three knobs that most change how 'glass' the app feels.",
+    blurb: "Card corners and depth.",
     tokens: [
       { name: "--radius", label: "Card radius", type: "length", unit: "px", min: 0, max: 40, step: 1 },
-      {
-        name: "--blur",
-        label: "Backdrop blur",
-        type: "length",
-        unit: "px",
-        min: 0,
-        max: 60,
-        step: 1,
-        hint: "Below ~8px the environment reads through as noise; above ~40px it reads as flat grey.",
-      },
       { name: "--shadow", label: "Card shadow", type: "raw", rows: 2 },
     ],
   },
@@ -159,13 +143,9 @@ export const TOKEN_BY_NAME = Object.fromEntries(
 
 /**
  * The contrast pairs worth watching while tuning. `over` is a layer stack
- * written top-first and flattened before scoring, because on this theme text
- * never sits on an opaque fill — it sits on a translucent card over the page
- * background.
- *
- * Caveat baked into the UI: this scores the flat `--bg`, not the `--env`
- * gradient, and it cannot model what backdrop-filter pulls through. It is a
- * floor, not a certificate.
+ * written top-first and flattened before scoring. The cards are opaque now, so
+ * the stack resolves to the card itself, but a token being tuned may be given
+ * an alpha, and flattening keeps the score honest when it is.
  */
 export const CONTRAST_CHECKS = [
   { label: "Primary text on card", fg: "--fg", over: ["--surface", "--bg"] },

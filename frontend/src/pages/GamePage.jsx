@@ -54,10 +54,10 @@ const ACTIVE_STYLE = {
 function GameTabs({ tabs, active, onSelect }) {
   return (
     <ScrollRow className="max-w-full">
-      <div role="tablist" aria-label="Game" className="inline-flex items-center gap-0.5 rounded-full border border-edge bg-surface-2 p-1">
+      <div role="tablist" aria-label="Game" className="inline-flex items-center gap-0.5 rounded-[10px] border border-edge bg-surface-2 p-1">
         {tabs.map((tab) => (
           <button key={tab.id} type="button" role="tab" aria-selected={tab.id === active} onClick={() => onSelect(tab.id)}
-            className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition ${tab.id === active ? "text-fg" : "text-muted hover:text-fg"}`}
+            className={`whitespace-nowrap rounded-md px-3.5 py-1.5 text-[13px] font-semibold transition ${tab.id === active ? "text-fg" : "text-muted hover:text-fg"}`}
             style={tab.id === active ? ACTIVE_STYLE : undefined}>
             {tab.label}
           </button>

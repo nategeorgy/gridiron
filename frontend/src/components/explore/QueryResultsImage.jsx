@@ -17,8 +17,8 @@ import { finishTier } from "../player/FinishChip";
 import { positionColor } from "../../utils/explore";
 import { formatStat } from "../../utils/format";
 
-const SANS = "Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif";
-const MONO = "'JetBrains Mono', ui-monospace, monospace";
+const SANS = "Geist, 'Helvetica Neue', Helvetica, Arial, sans-serif";
+const MONO = "'Geist Mono', ui-monospace, monospace";
 const MIN_WIDTH = 1104; // a 1,200px frame
 const ROW = 56;
 const HEADER = 40;

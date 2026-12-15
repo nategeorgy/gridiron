@@ -987,25 +987,28 @@ Three per-request configs shape fantasy output, all parsed from compact spec str
   means for fantasy value; default to fantasy-relevant sorts, groupings, and defaults (e.g.
   fantasy points/PPG as the default leaderboard metric, fantasy metrics grouped ahead of raw
   ones). Raw and advanced numbers are always available, but the fantasy lens leads.
-- **Liquid Glass, dark by default** — a frosted, translucent "Liquid Glass" surface
-  system (Apple iOS 26 / Tahoe-style) with **two themes**: dark ("smoked graphite",
-  the default) and light ("Clear"), toggled from the header and persisted in
-  `localStorage`. High-contrast data in both. See
-  [`docs/design/ui-theme-liquid-glass.md`](docs/design/ui-theme-liquid-glass.md).
-- **Home = Command Center** — the home page (`/`) is a fantasy **Command Center**,
-  *not* the leaderboard. Rebuilt in October 2026 as **"Option C"** (it was M10's two-column
-  Fantasy Desk, and a Bento grid before that), in bands: a score ticker and a large
-  **Highlighted Viz of the Week**; a **featured game recap** (targets and carries beside every
-  possession, which replaced the team landscape and air-yard cards in October 2026); the week's
-  players (the **Rank Race**, a bump chart of a position's leaders, which replaced Floor and
-  Ceiling in November 2026, and a reader-picked head-to-head); **Weekly Finishes** (a position's top scorers week by week, green to yellow to
-  red, which replaced Trending Players and Last Week's Scoring in October 2026), cut at the coming
-  week and sharing its band with the **Record Book**; and a **Week N
-  Preview** (the slate,
-  matchups by position, and the **Shootout Meter**, every game's implied team totals on one scale,
-  which replaced the featured game's tale of the tape in November 2026).
-  The arrangement is data, in `constants/homeLayout.js`.
-  The visible heading reads **"Highlighted Data"**; "Command Center" is the page's name
+- **Mix, dark by default** (December 2026, replacing Liquid Glass): shadcn/ui surfaces
+  and type with Tremor-style data parts. Solid cards with a hairline border on a near-black
+  or near-white page, zinc greys, 8px controls, a faint green glow at the top. **Two
+  themes**, dark (the default) and light, toggled from the header and persisted in
+  `localStorage`. Anything you click is 8px; anything round is round because it is a shape
+  (headshots, dots, bars, status tags). See
+  [`docs/design/ui-theme-mix.md`](docs/design/ui-theme-mix.md).
+- **Home = Command Center**: the home page (`/`) is a fantasy **Command Center**,
+  *not* the leaderboard. Rebuilt in December 2026 on **Nate's own layout** (round 3 of the
+  redesign mockups; it was October's "Option C" bands, M10's Fantasy Desk and a Bento grid
+  before that) and refined in round 7: a **moving score ticker** you can drag, switched between last week's finals
+  and the coming slate, with Full schedule; **Find a player**, a large search whose empty box and
+  chips are the same **Trending** players; **Season leaders**, four leader cards
+  (Fantasy, Receiving, Running backs, Teams, each with tabs for what it ranks, the leader in a
+  spotlight over the next five) that **lift on hover** and open the board they summarise; the watchlist when signed in; the
+  **week's leaders** as headshot cards; **Head to Head** beside **Weekly Finishes**; the coming
+  week's preview, **Matchups** beside the **Shootout Meter**; and **Explore the data**, a card
+  per tool. The motion (counting numbers, bars growing in, a border beam) is the `motion`
+  package and stops for reduced motion. No cursor-following highlight:
+  Nate turned that down. The arrangement is data, in `constants/homeLayout.js`.
+  The page's only h1 is a hidden **"Find a player"** over the search (the visible title and the
+  line under it were cut in December 2026 so the page starts higher); "Command Center" is the page's name
   in the code and in these docs. The nav holds **five dropdowns**: **Schedule**
   (`/schedule/*`: Games and Strength of Schedule) and **Leaderboards**, which
   lists five preset tabs of **one leaderboard page** (September 2026, replacing M12's 14
@@ -1052,16 +1055,17 @@ Three per-request configs shape fantasy output, all parsed from compact spec str
 - **Mobile responsive** — works on phone, optimized for desktop
 
 ### Color Palette
-- **Electric green accent** (`--accent`) on frosted translucent surfaces over a
-  colored "environment" — dark ("smoked graphite") and light ("Clear") themes.
-  Colors are CSS variables (see `frontend/src/index.css`); never hardcode
-  theme-dependent colors. The green is deliberately kept as the brand accent in
-  both themes.
-- Inspired by: **fotmob.com** (density) + Apple **Liquid Glass** (material).
+- **Electric green accent** (`--accent`) on opaque cards over a near-black or near-white
+  page, in both themes. Colors are CSS variables (see `frontend/src/index.css`); never
+  hardcode theme-dependent colors. The green is deliberately kept as the brand accent in
+  both themes, and kept for meaning: the primary button is ink, not green.
+- Inspired by: **fotmob.com** (density) + **shadcn/ui** and **Tremor** (material).
 
 ### Typography
-- **Inter** (primary) — clean, modern sans-serif for UI and data labels
-- **Roboto Mono or JetBrains Mono** — for stat values and numbers to ensure alignment in tables
+- **Geist** (primary), for UI and data labels
+- **Geist Mono**, for stat values and numbers so they align in tables. Six chart files name
+  the font directly (an SVG or canvas cannot read a class), and the wordmark's tracking is
+  solved from Geist's measured width, so a font change touches those too
 
 ---
 
@@ -1605,6 +1609,24 @@ python ingest_stats.py --seasons 2020 2021 2022 2023 2024 2025
       `hooks/usePlayerField.js` and `components/explore/ChartRail.jsx`; the geometry is `utils/scatter.js`.
       The player page's and Player Comparison's scatters keep `ScatterPlot`. The tweet kit's F10 is the
       same chart, from the site's charts or any two stats at any position. Frontend and kit only
+- [x] The Mix theme (December 2026), from five rounds of mockups, the last the live site
+      restyled page by page (https://claude.ai/artifact/44Sycmvc2XxHwXAfgqRo1H): Liquid Glass's
+      frosted cards and Inter become solid cards, zinc greys, Geist and Geist Mono, 8px
+      controls and an ink primary button, everywhere at once, because every page reads the
+      same tokens and `.glass-*` classes. Every chart and every colour that carries meaning
+      is unchanged. Frontend only; the tweet kit keeps its own copy of the old look for now
+- [x] Home page on Nate's layout (December 2026), from round 3 of the redesign mockups
+      (https://claude.ai/artifact/XFiYzvC88VwmC4V3L8PQa3, option 6) and round 7's picks
+      (https://claude.ai/artifact/DRwD4AyCTBfSStcEZur6j5), in the Mix look: a moving score
+      ticker, Find a player, four Season leaders cards (round 8: the leader in a spotlight), the week's leaders as
+      headshot cards, Head to Head (headline numbers and percentiles on one card) beside Weekly
+      Finishes (a tracker per player, with a top 12 or top 8 ring), the week's preview (Matchups
+      beside the Shootout Meter) and a card per Explore tool (`components/home/`: `ScoreMarquee`,
+      `PlayerSearchHero`, `LeaderCards`, `WeekLeadersRail`, `HeadToHeadDuel`, `FinishesTracker`,
+      `ShootoutLeaderboard`, `ExploreTools`, `HubParts`, `fx`). Every request is one another page
+      already makes. The Highlighted Viz, the featured recap, the Record Book and the Rank Race
+      left the page (the Rank Race is to move to Explore); their components are kept. Adds the
+      `motion` npm package. Frontend only
 - [x] Deployed: Vercel (frontend) + Render (backend) + Supabase (database)
   - Frontend: https://secondlevel.app, served from `www.secondlevel.app` (the bare domain
     and the old https://gridiron-livid.vercel.app redirect there). The browser's origin is

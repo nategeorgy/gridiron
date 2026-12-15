@@ -28,7 +28,7 @@ const LEADERS = 5;
 const TILE_GAP = 12;
 const TILE_FULL = 240; // a tile at least this wide has room for catches and "of targets"
 const TILE_MIN = 176;  // narrower than this, the five become rows
-const SANS = "Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif";
+const SANS = "Geist, 'Helvetica Neue', Helvetica, Arial, sans-serif";
 const percent = (value) => `${Math.round(value * 100)}%`;
 
 let measureContext = null;

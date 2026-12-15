@@ -1,5 +1,9 @@
 # UI Theme — Liquid Glass (light + dark)
 
+> **Replaced in December 2026 by Mix** ([`ui-theme-mix.md`](ui-theme-mix.md)). Kept for
+> its history: the token names and the `.glass-*` class names below are still the ones in
+> use; what they draw is not.
+
 > Design note for Second Level's visual system. Pairs with
 > [`../../ARCHITECTURE.md`](../../ARCHITECTURE.md) (where the code lives) and
 > [`../../CLAUDE.md`](../../CLAUDE.md) (product spec / design principles).

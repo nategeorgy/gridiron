@@ -57,7 +57,7 @@ const iconButton = (on) =>
   `btn-ghost grid h-10 w-10 place-items-center transition ${on ? "!text-accent" : "text-fg"}`;
 
 const navLinkClass = ({ isActive }) =>
-  `whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium transition ${
+  `whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition ${
     isActive ? "glass-pill !text-accent" : "text-muted hover:text-fg"
   }`;
 

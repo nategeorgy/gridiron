@@ -38,7 +38,7 @@ export function Chips({ options, value, onChange, label, scroll = false }) {
             aria-pressed={on}
             title={option.hint}
             onClick={() => onChange(option.value)}
-            className={`whitespace-nowrap rounded-full border px-3 py-1 text-xs transition ${
+            className={`whitespace-nowrap rounded-lg border px-3 py-1 text-xs transition ${
               on ? "text-fg" : "border-edge text-muted hover:text-fg"
             }`}
             style={on ? {

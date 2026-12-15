@@ -42,7 +42,7 @@ export function TableViewBar({ view, title, player, metrics }) {
         onClick={() => setEditorOpen(true)}
         aria-haspopup="dialog"
         aria-expanded={editorOpen}
-        className="inline-flex items-center gap-1.5 rounded-full border bg-surface-2 px-3 py-1 text-xs font-semibold text-fg transition hover:text-accent"
+        className="inline-flex items-center gap-1.5 rounded-lg border bg-surface-2 px-3 py-1 text-xs font-semibold text-fg transition hover:text-accent"
         style={{ borderColor: "color-mix(in srgb, var(--accent) 55%, transparent)" }}
       >
         <EditIcon />

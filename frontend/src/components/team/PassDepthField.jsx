@@ -6,7 +6,7 @@ import { ordinal } from "../../utils/format";
 import { useElementWidth } from "../../hooks/useElementWidth";
 import { formatTeamStat, rankFill, rankStroke, rankText } from "../../utils/teamStats";
 
-const MONO = "'JetBrains Mono', monospace";
+const MONO = "'Geist Mono', monospace";
 
 // Downfield is up. Piecewise so the five-yard band behind the line still has room.
 const BREAKS = [[35, 0], [20, 112], [10, 204], [0, 296], [-5, 360]];

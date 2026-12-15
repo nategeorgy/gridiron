@@ -971,7 +971,7 @@ export function MockDraftView({ board }) {
                     title={`${tab.have} of ${tab.want} ${
                       tab.id === "ALL" ? "picks made" : `${tab.label} slots filled`
                     }`}
-                    className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${
+                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                       active ? "glass-pill !text-accent" : "text-muted hover:text-fg"
                     }`}
                   >
@@ -993,7 +993,7 @@ export function MockDraftView({ board }) {
                 type="button"
                 onClick={() => setQueueOnly((current) => !current)}
                 title={`Show only your queue (${queue.length})`}
-                className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${
+                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                   queueOnly ? "glass-pill !text-accent" : "text-muted hover:text-fg"
                 }`}
               >

@@ -49,10 +49,10 @@ export function weekMatchups(board, week) {
 function Row({ entry, logos }) {
   const { game } = entry;
   return (
-    <div className="grid grid-cols-[18px_34px_minmax(0,1fr)_auto_30px] items-center gap-1.5 border-t border-line py-1.5">
+    <div className="grid grid-cols-[18px_32px_minmax(0,1fr)_auto_30px] items-center gap-x-1 border-t border-line py-1.5">
       {logos[entry.team] ? <img src={logos[entry.team]} alt="" className="h-[18px] w-[18px] object-contain" /> : <span />}
       <Link to={`/teams/${entry.teamId}`} className="text-[12px] font-bold text-fg hover:text-accent">{entry.team}</Link>
-      <span className="flex min-w-0 items-center gap-1 text-[11px] text-faint">
+      <span className="flex min-w-0 items-center gap-1 overflow-hidden whitespace-nowrap text-[11px] text-faint">
         {game.is_home ? "vs" : "@"}
         {logos[game.opponent] && <img src={logos[game.opponent]} alt="" className="h-3.5 w-3.5 object-contain" />}
         {game.opponent}
@@ -102,7 +102,7 @@ export function MatchupsCard({ week, season, boards, logos, isLoading, isError }
           {({ height }) => {
             const shown = listLength(height, gridRows, teams);
             return (
-        <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-x-4 gap-y-4 sm:grid-cols-2 xl:grid-cols-4">
           {lists.map(({ position, rows }) => (
             <div key={position} className={`min-w-0 ${position === phonePosition ? "" : "max-sm:hidden"}`}>
               <PositionTag position={position} />
