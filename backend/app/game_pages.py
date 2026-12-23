@@ -119,7 +119,7 @@ def short_play(text: str | None) -> str:
     m = re.search(r"([A-Z]\.[\w'\-]+) pass .*?INTERCEPTED by ([A-Z]\.[\w'\-]+)", s)
     if m:
         return f"{_surname(m.group(1))} intercepted by {_surname(m.group(2))}"
-    m = re.search(r"([A-Z]\.[\w'\-]+) pass incomplete (?:\w+ )*?(?:intended )?for ([A-Z]\.[\w'\-]+)", s)
+    m = re.search(r"([A-Z]\.[\w'\-]+) pass incomplete (?:\w+ )*?(?:intended )?(?:for|to) ([A-Z]\.[\w'\-]+)", s)
     if m:
         return f"{_surname(m.group(1))} incomplete to {_surname(m.group(2))}"
     m = re.search(r"([A-Z]\.[\w'\-]+) (\d+) yard field goal is (GOOD|No Good|BLOCKED)", s)
@@ -139,9 +139,13 @@ def short_play(text: str | None) -> str:
     m = re.search(r"([A-Z]\.[\w'\-]+) punts (\d+) yards", s)
     if m:
         return f"{_surname(m.group(1))} punts {m.group(2)} yards"
+    m = re.search(r"([A-Z]\.[\w'\-]+) FUMBLES", s)
+    if m:
+        return f"{_surname(m.group(1))} fumble"
     m = re.search(r"FUMBLES", s)
     if m:
-        return re.sub(r"\s*\([^)]*\)", "", s).split(".")[0][:70] + ", fumble"
+        # Split at ". " rather than ".": a bare "." also cuts a name at its initial.
+        return re.sub(r"\s*\([^)]*\)", "", s).split(". ")[0][:70] + ", fumble"
     return re.sub(r"\s*\([^)]*\)", "", s)[:80]
 
 
@@ -615,10 +619,12 @@ def game_recap(db: Session, game: Game, config: ScoringConfig) -> dict:
         series.append([t, round(play.home_wp_post, 4)])
         end = max(end, t)
     pregame = next((p.home_wp for p in plays if p.home_wp is not None), None)
+    # The final result lands at the last play's own time, never a second later: a game
+    # whose last snap ends at 0:00 of the fourth (a missed kick as time expires) would
+    # otherwise end at 3601 and every chart would draw an overtime that never happened.
     if series and game.home_score is not None:
         final = 1.0 if game.home_score > game.away_score else 0.0 if game.home_score < game.away_score else 0.5
-        series.append([end + 1, final])
-        end += 1
+        series.append([end, final])
 
     swings = []
     for play in plays:

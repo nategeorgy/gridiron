@@ -170,6 +170,9 @@ def test_the_recap_tells_the_game_in_order(client: TestClient, games: dict):
     wp = body["win_probability"]
     assert wp["pregame"] == 0.6
     assert wp["series"][-1][1] == 0.0  # the home team lost
+    # The result sits at the last play's time, not a second after it, so a game ending at
+    # 0:00 of the fourth never reaches 3601 and grows an overtime on the chart.
+    assert wp["series"][-1][0] == wp["series"][-2][0] == wp["end"] == 3600 + 300  # OT, 5:00 left
     assert body["swings"][0]["text"] == "Lutz 45-yard field goal good"
 
 
@@ -266,6 +269,10 @@ def test_the_preview_carries_consensus_ranks_and_the_injury_report(client: TestC
     ("(4:16) 92-H.Mevis 48 yard field goal is BLOCKED (15-G.Rousseau), Center-49-J.Cardona.", "Mevis 48-yard field goal blocked"),
     ("(2:45) 4-J.Cook up the middle to LA 27 for no gain (90-T.Davis).", "Cook run, no gain"),
     ("(:08) (No Huddle, Shotgun) 23-K.Williams left guard for 1 yard, TOUCHDOWN.", "Williams run, 1 yard, TD"),
+    # play-by-play writes "incomplete ... to", not "for", from 2025 at least.
+    ("(1:34) (Shotgun) 15-P.Mahomes pass incomplete short middle to 87-T.Kelce.", "Mahomes incomplete to Kelce"),
+    # Not "T, fumble": the fallback used to split the description at the initial's period.
+    ("(5:54) 16-T.DeVito FUMBLES (Aborted) at NE 34, touched at NE 34, RECOVERED by KC-23-D.Tranquill at NE 35.", "DeVito fumble"),
 ])
 def test_short_play_text(desc: str, expected: str):
     assert short_play(desc) == expected

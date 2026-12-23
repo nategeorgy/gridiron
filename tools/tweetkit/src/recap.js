@@ -225,7 +225,7 @@ function cardWp(g) {
     s += C(lx + 20, ry + 26, 19, { fill: "var(--card)", stroke: "var(--fg)", sw: 2.4 }) + T(lx + 20, ry + 34, i + 1, { size: 20, weight: 800, anchor: "middle" });
     const gain = sw.team === home ? sw.home_delta : -sw.home_delta;
     s += T(lx + 54, ry + 22, `${periodName(sw.quarter, (g.header.periods || []).length)} ${String(sw.clock || "").replace(/^0/, "")} · ${sw.team}`, { size: 18, weight: 700, fill: teamText(colors[sw.team]) });
-    s += T(lx + listW, ry + 22, `${signed(Math.abs(gain) * 100, 0)}%`, { size: 20, weight: 800, anchor: "end", mono: true, fill: teamText(colors[sw.team]) });
+    s += T(lx + listW, ry + 22, `${signed(gain * 100, 0)}%`, { size: 20, weight: 800, anchor: "end", mono: true, fill: teamText(colors[sw.team]) });
     s += T(lx + 54, ry + 54, fit(sw.text, listW - 54, 21, 600), { size: 21, weight: 600 });
     s += T(lx + 54, ry + 82, `${sw.team} win chance ${pct(sw.team === home ? sw.home_wp : 1 - sw.home_wp)}`, { size: 17, fill: "var(--muted)" });
   });
