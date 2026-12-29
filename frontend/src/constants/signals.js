@@ -22,7 +22,7 @@ export const SIGNALS_SEASON = 2026;
  * included; a pair the reader picks gets the whole season again.
  */
 export const FEATURED_MATCHUP = {
-  players: ["00-0040124", "00-0036900"], // Tetairoa McMillan, Ja'Marr Chase
+  players: ["00-0037247", "00-0036358"], // George Pickens, CeeDee Lamb
   caption: `${SIGNALS_SEASON} season`,
 };
 
